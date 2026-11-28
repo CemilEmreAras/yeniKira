@@ -1,0 +1,15 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+coverage/
+.vercel/
+
+# Gizli ayarlar (.env dosyaları asla gönderilmez)
+.env
+.env.*
+!.env.example
+
+# Diğer
+*.log
+.DS_Store
+Thumbs.db

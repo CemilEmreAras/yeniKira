@@ -1,0 +1,40 @@
+{
+  "en": {
+    "faqPage": {
+      "eyebrow": "Help center",
+      "searchLabel": "Search the FAQ",
+      "searchPlaceholder": "Search questions, e.g. deposit, cancel, driver",
+      "all": "All topics",
+      "indexLabel": "Topics",
+      "results": "{{count}} answers",
+      "noResults": "No answers match \"{{q}}\".",
+      "noResultsHint": "Try a shorter word or browse another topic.",
+      "clear": "Clear search",
+      "ctaEyebrow": "Still stuck?",
+      "ctaTitle": "No answer here? Our night shift is awake.",
+      "ctaText": "Our multilingual team is ready 24/7 to resolve questions about payments, vehicle delivery or custom requirements.",
+      "ctaContact": "Contact support",
+      "ctaBrowse": "Browse cars",
+      "online": "Support online"
+    }
+  },
+  "tr": {
+    "faqPage": {
+      "eyebrow": "Yardım merkezi",
+      "searchLabel": "SSS içinde ara",
+      "searchPlaceholder": "Soru arayın, ör. depozito, iptal, sürücü",
+      "all": "Tüm konular",
+      "indexLabel": "Konular",
+      "results": "{{count}} yanıt",
+      "noResults": "\"{{q}}\" ile eşleşen yanıt yok.",
+      "noResultsHint": "Daha kısa bir kelime deneyin veya başka bir konuya göz atın.",
+      "clear": "Aramayı temizle",
+      "ctaEyebrow": "Hâlâ takıldınız mı?",
+      "ctaTitle": "Yanıtı bulamadınız mı? Gece ekibimiz uyanık.",
+      "ctaText": "Çok dilli ekibimiz ödeme, araç teslimi veya özel talepleriniz için 7/24 hazır.",
+      "ctaContact": "Destekle iletişime geç",
+      "ctaBrowse": "Araçlara göz at",
+      "online": "Destek çevrimiçi"
+    }
+  }
+}

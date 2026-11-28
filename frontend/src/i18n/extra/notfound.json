@@ -1,0 +1,30 @@
+{
+  "en": {
+    "notFoundPage": {
+      "seoTitle": "404 - Wrong turn",
+      "eyebrow": "Error 404 / Road closed",
+      "title": "Wrong turn.",
+      "text": "This road ends here. The page you are looking for has moved or never existed. Let's get you back on the highway.",
+      "home": "Back to the highway",
+      "or": "Or take another exit",
+      "sign": "Road ends",
+      "locations": "Locations",
+      "faq": "FAQ",
+      "contact": "Contact"
+    }
+  },
+  "tr": {
+    "notFoundPage": {
+      "seoTitle": "404 - Yanlış dönüş",
+      "eyebrow": "Hata 404 / Yol kapalı",
+      "title": "Yanlış dönüş.",
+      "text": "Bu yol burada bitiyor. Aradığınız sayfa taşınmış ya da hiç var olmamış. Sizi yeniden ana yola çıkaralım.",
+      "home": "Ana yola dön",
+      "or": "Ya da başka bir çıkış seçin",
+      "sign": "Yol bitti",
+      "locations": "Lokasyonlar",
+      "faq": "SSS",
+      "contact": "İletişim"
+    }
+  }
+}

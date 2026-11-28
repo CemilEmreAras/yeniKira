@@ -1,0 +1,44 @@
+[
+  {
+    "code": "TEST_DISCOUNT_1794476200067",
+    "discountType": "percentage",
+    "discountValue": 15,
+    "maxUsage": 1,
+    "usedCount": 0,
+    "minAmount": 100,
+    "expiresAt": null,
+    "isActive": true,
+    "createdAt": "2026-11-12T09:36:40.068Z",
+    "usageHistory": []
+  },
+  {
+    "_id": "6acf847351493139bdd60ca0",
+    "code": "TEST_DISCOUNT_1791976923716",
+    "__v": 0,
+    "createdAt": "2026-11-11T15:18:16.261Z",
+    "discountType": "percentage",
+    "discountValue": 15,
+    "expiresAt": null,
+    "isActive": true,
+    "maxUsage": 1,
+    "minAmount": 100,
+    "updatedAt": "2026-11-11T15:18:16.261Z",
+    "usageHistory": [],
+    "usedCount": 0
+  },
+  {
+    "_id": "6acf653151493139bdd5fbe7",
+    "code": "DENEME",
+    "__v": 0,
+    "createdAt": "2026-11-11T15:18:16.053Z",
+    "discountType": "fixed",
+    "discountValue": 50,
+    "expiresAt": null,
+    "isActive": true,
+    "maxUsage": 1,
+    "minAmount": 1,
+    "updatedAt": "2026-11-11T15:18:16.053Z",
+    "usageHistory": [],
+    "usedCount": 0
+  }
+]

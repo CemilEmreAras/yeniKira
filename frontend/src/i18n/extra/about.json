@@ -1,0 +1,36 @@
+{
+  "en": {
+    "aboutX": {
+      "heroBadge": "Global mobility platform · Est. 2020",
+      "heroTitle": "Every great trip starts long before the road.",
+      "scrollHint": "Scroll to start the engine",
+      "manifestoTag": "Manifesto",
+      "pillarsTag": "How we operate",
+      "statsTag": "By the numbers",
+      "valuesTag": "Six promises",
+      "whyBadge": "Verified reliability & client value",
+      "chapter": "Chapter",
+      "milestone": "Milestone",
+      "fleetTag": "The fleet",
+      "ctaTag": "Next exit",
+      "ctaHint": "Your route is ready"
+    }
+  },
+  "tr": {
+    "aboutX": {
+      "heroBadge": "Küresel mobilite platformu · Kuruluş 2020",
+      "heroTitle": "Her güzel yolculuk yoldan çok önce başlar.",
+      "scrollHint": "Motoru çalıştırmak için kaydırın",
+      "manifestoTag": "Manifesto",
+      "pillarsTag": "Nasıl çalışıyoruz",
+      "statsTag": "Rakamlarla",
+      "valuesTag": "Altı söz",
+      "whyBadge": "Doğrulanmış güvenilirlik ve müşteri değeri",
+      "chapter": "Bölüm",
+      "milestone": "Kilometre taşı",
+      "fleetTag": "Filo",
+      "ctaTag": "Sonraki çıkış",
+      "ctaHint": "Rotanız hazır"
+    }
+  }
+}

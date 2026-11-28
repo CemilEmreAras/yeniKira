@@ -1,0 +1,44 @@
+{
+  "en": {
+    "carlist": {
+      "trip": "Your trip",
+      "pickup": "Pick-up",
+      "dropoff": "Drop-off",
+      "out": "Out",
+      "back": "Return",
+      "daysCount": "{{days}} days on the road",
+      "changeSearch": "Change search",
+      "searching": "Scanning the fleet",
+      "results": "Results",
+      "filters": "Filters",
+      "close": "Close",
+      "showResults": "Show {{count}} cars",
+      "zeroDeposit": "Zero deposit",
+      "secured": "Secured",
+      "vip": "VIP",
+      "freeCancel": "Free cancellation",
+      "instant": "Instant confirmation"
+    }
+  },
+  "tr": {
+    "carlist": {
+      "trip": "Yolculuğun",
+      "pickup": "Alış",
+      "dropoff": "İade",
+      "out": "Gidiş",
+      "back": "Dönüş",
+      "daysCount": "{{days}} gün yolda",
+      "changeSearch": "Aramayı değiştir",
+      "searching": "Filo taranıyor",
+      "results": "Sonuçlar",
+      "filters": "Filtreler",
+      "close": "Kapat",
+      "showResults": "{{count}} aracı göster",
+      "zeroDeposit": "Depozito yok",
+      "secured": "Güvenceli",
+      "vip": "VIP",
+      "freeCancel": "Ücretsiz iptal",
+      "instant": "Anında onay"
+    }
+  }
+}

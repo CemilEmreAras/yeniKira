@@ -1,0 +1,28 @@
+{
+  "en": {
+    "locationsPage": {
+      "eyebrow": "Pickup points",
+      "directoryEyebrow": "Directory",
+      "directoryTitle": "Choose your arrival.",
+      "filterLabel": "Filter by region",
+      "showing": "Showing {{count}} of {{total}}",
+      "hub": "Hub",
+      "ctaEyebrow": "Not on the map yet?",
+      "ctaTitle": "Running a fleet in a city we don't cover? Drive with us.",
+      "ctaButton": "Become a partner"
+    }
+  },
+  "tr": {
+    "locationsPage": {
+      "eyebrow": "Teslim noktaları",
+      "directoryEyebrow": "Rehber",
+      "directoryTitle": "Varış noktanızı seçin.",
+      "filterLabel": "Bölgeye göre filtrele",
+      "showing": "{{total}} noktadan {{count}} tanesi gösteriliyor",
+      "hub": "Nokta",
+      "ctaEyebrow": "Haritada yok musunuz?",
+      "ctaTitle": "Bulunmadığımız bir şehirde filonuz mu var? Bizimle yola çıkın.",
+      "ctaButton": "İş ortağı olun"
+    }
+  }
+}

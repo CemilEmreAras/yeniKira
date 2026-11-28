@@ -1,0 +1,30 @@
+{
+  "en": {
+    "franchisePage": {
+      "eyebrow": "Partner program",
+      "metricsEyebrow": "By the numbers",
+      "journeyEyebrow": "The route",
+      "journeyHint": "Keep scrolling to drive the route",
+      "milestone": "Milestone",
+      "finish": "Fleet live",
+      "finishText": "From the first form to the first booking, your fleet joins the network.",
+      "offersEyebrow": "What you get",
+      "requirementsEyebrow": "What we need",
+      "faqEyebrow": "Questions"
+    }
+  },
+  "tr": {
+    "franchisePage": {
+      "eyebrow": "İş ortaklığı programı",
+      "metricsEyebrow": "Rakamlarla",
+      "journeyEyebrow": "Rota",
+      "journeyHint": "Rotayı sürmek için kaydırmaya devam edin",
+      "milestone": "Kilometre taşı",
+      "finish": "Filo yayında",
+      "finishText": "İlk formdan ilk rezervasyona kadar filonuz ağa katılır.",
+      "offersEyebrow": "Size sunduklarımız",
+      "requirementsEyebrow": "Beklentilerimiz",
+      "faqEyebrow": "Sorular"
+    }
+  }
+}

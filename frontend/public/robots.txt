@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /reservation/
+Disallow: /reservation-confirmation/
+Disallow: /payment-success
+Disallow: /payment-fail
+Disallow: /admin
+Allow: /
+
+Sitemap: https://www.hwrental.com/sitemap.xml

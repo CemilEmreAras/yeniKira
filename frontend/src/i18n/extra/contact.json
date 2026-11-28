@@ -1,0 +1,50 @@
+{
+  "en": {
+    "contactX": {
+      "heroBadge": "24/7 global dispatch · Live support",
+      "heroTitle": "Talk to a real person, any hour of the night.",
+      "online": "Dispatch online",
+      "localTime": "Istanbul HQ time",
+      "jumpToForm": "Write to us",
+      "copyEmail": "Copy",
+      "copied": "Copied",
+      "channelsTag": "Channels",
+      "signalTag": "Live signal",
+      "pillReservation": "Reservation & vehicle",
+      "pillFlight": "Flight & curbside",
+      "pillBilling": "Invoice & deposit",
+      "pillCorporate": "Corporate partner",
+      "progressLabel": "Route to our team",
+      "progressDone": "Ready to send",
+      "formTag": "Message",
+      "faqTag": "Quick answers",
+      "faqMoreTitle": "Need more answers?",
+      "faqMoreDesc": "Our full help centre covers bookings, payments, insurance and more.",
+      "faqMoreCta": "Visit the FAQ"
+    }
+  },
+  "tr": {
+    "contactX": {
+      "heroBadge": "7/24 küresel operasyon · Canlı destek",
+      "heroTitle": "Gecenin her saatinde gerçek bir insanla konuşun.",
+      "online": "Operasyon çevrimiçi",
+      "localTime": "İstanbul merkez saati",
+      "jumpToForm": "Bize yazın",
+      "copyEmail": "Kopyala",
+      "copied": "Kopyalandı",
+      "channelsTag": "Kanallar",
+      "signalTag": "Canlı sinyal",
+      "pillReservation": "Rezervasyon & araç",
+      "pillFlight": "Havalimanı & rötar",
+      "pillBilling": "Fatura & depozito",
+      "pillCorporate": "Kurumsal ortaklık",
+      "progressLabel": "Ekibimize giden rota",
+      "progressDone": "Göndermeye hazır",
+      "formTag": "Mesaj",
+      "faqTag": "Hızlı yanıtlar",
+      "faqMoreTitle": "Daha fazla yanıt mı lazım?",
+      "faqMoreDesc": "Yardım merkezimiz rezervasyon, ödeme, sigorta ve daha fazlasını kapsar.",
+      "faqMoreCta": "SSS sayfasına git"
+    }
+  }
+}

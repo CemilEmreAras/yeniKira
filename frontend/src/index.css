@@ -1,0 +1,399 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* HW Rental tasarım değişkenleri - marka rengini buradan değiştirin */
+:root {
+  --brand: 47 91 255;     /* #2F5BFF  HW elektrik mavisi */
+  --brand-2: 0 194 255;   /* #00C2FF  camgöbeği vurgu   */
+  --ink: 7 11 23;         /* #070B17  gece mavisi       */
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 dark:bg-ink text-gray-900 dark:text-gray-100 antialiased transition-colors duration-300;
+    font-family: 'Plus Jakarta Sans', system-ui, 'Segoe UI', sans-serif;
+  }
+
+  * {
+    font-family: 'Plus Jakarta Sans', system-ui, 'Segoe UI', sans-serif;
+  }
+}
+
+@layer components {
+  .custom-phone-input {
+    @apply flex items-center w-full;
+  }
+  .custom-phone-input .PhoneInputCountry {
+    @apply mr-3 shrink-0;
+  }
+  .custom-phone-input input {
+    @apply w-full p-3 border border-[#ddd] rounded-lg text-base focus:outline-none focus:border-[rgb(var(--brand-2))] min-w-0 flex-1;
+  }
+
+  @keyframes border-beam-spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  .animate-border-beam {
+    animation: border-beam-spin 6s linear infinite;
+    will-change: transform;
+    transform-origin: center center;
+  }
+
+  @keyframes light-sweep {
+    0% {
+      transform: translateX(-150%) skewX(-25deg);
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.85;
+    }
+    100% {
+      transform: translateX(300%) skewX(-25deg);
+      opacity: 0;
+    }
+  }
+
+  .animate-light-sweep {
+    animation: light-sweep 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.6s 1 forwards;
+    will-change: transform, opacity;
+  }
+}
+
+/* ========================================================
+   LUXURY HW RENTAL REACT-DATEPICKER & TIME-PICKER THEME
+   ======================================================== */
+
+.react-datepicker-popper {
+  z-index: 10040 !important;
+}
+
+.react-datepicker__portal {
+  z-index: 10040 !important;
+  background-color: rgba(2, 6, 23, 0.78) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+.react-datepicker-popper .react-datepicker__triangle {
+  display: none !important;
+}
+
+.react-datepicker {
+  font-family: inherit !important;
+  background: #0A1020 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 30px rgb(var(--brand)/0.12) !important;
+  color: #F8FAFC !important;
+  overflow: hidden !important;
+  padding: 6px !important;
+}
+
+/* Header */
+.react-datepicker__header {
+  background: rgba(30, 41, 59, 0.6) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 14px 14px 0 0 !important;
+  padding-top: 12px !important;
+  padding-bottom: 10px !important;
+}
+
+.react-datepicker__current-month,
+.react-datepicker-time__header {
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: capitalize !important;
+  padding-bottom: 6px !important;
+}
+
+.react-datepicker-time__header {
+  font-size: 11px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: rgb(var(--brand)) !important;
+  font-weight: 800 !important;
+  padding: 10px 0 8px !important;
+}
+
+/* Day Names (Mo, Tu, We...) */
+.react-datepicker__day-names {
+  display: flex !important;
+  justify-content: space-around !important;
+  margin-top: 6px !important;
+  margin-bottom: 2px !important;
+}
+
+.react-datepicker__day-name {
+  color: #94A3B8 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  width: 36px !important;
+  line-height: 28px !important;
+  margin: 0 !important;
+}
+
+/* Day Cells */
+.react-datepicker__month {
+  margin: 8px 4px !important;
+}
+
+.react-datepicker__week {
+  display: flex !important;
+  justify-content: space-around !important;
+}
+
+.react-datepicker__day {
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  margin: 2px 0 !important;
+  border-radius: 10px !important;
+  color: #E2E8F0 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: all 0.15s ease !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.react-datepicker__day:hover {
+  background: rgb(var(--brand)/0.2) !important;
+  color: rgb(var(--brand)) !important;
+  transform: scale(1.06) !important;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--brand-2)) 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgb(var(--brand)/0.45) !important;
+}
+
+.react-datepicker__day--in-range {
+  background: rgb(var(--brand)/0.25) !important;
+  color: #FFFFFF !important;
+}
+
+.react-datepicker__day--today {
+  border: 1.5px solid rgb(var(--brand)/0.8) !important;
+  font-weight: 700 !important;
+}
+
+.react-datepicker__day--disabled {
+  color: rgba(148, 163, 184, 0.3) !important;
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+}
+
+.react-datepicker__day--disabled:hover {
+  background: transparent !important;
+  color: rgba(148, 163, 184, 0.3) !important;
+  transform: none !important;
+}
+
+.react-datepicker__day--outside-month {
+  color: rgba(148, 163, 184, 0.2) !important;
+  pointer-events: none !important;
+}
+
+/* Navigation Buttons */
+.react-datepicker__navigation {
+  top: 14px !important;
+}
+
+.react-datepicker__navigation--previous {
+  left: 12px !important;
+}
+
+.react-datepicker__navigation--next {
+  right: 12px !important;
+}
+
+.react-datepicker__navigation-icon::before {
+  border-color: #CBD5E1 !important;
+  border-width: 2px 2px 0 0 !important;
+  width: 7px !important;
+  height: 7px !important;
+  top: 8px !important;
+  transition: border-color 0.15s ease !important;
+}
+
+.react-datepicker__navigation:hover .react-datepicker__navigation-icon::before {
+  border-color: rgb(var(--brand)) !important;
+}
+
+/* ========================================================
+   TIME PICKER (DROPDOWN) SPECIFIC OVERRIDES
+   ======================================================== */
+
+.react-datepicker--time-only {
+  border-radius: 18px !important;
+}
+
+.react-datepicker--time-only .react-datepicker__time-container {
+  width: 120px !important;
+  border-left: none !important;
+}
+
+.react-datepicker__time-container {
+  border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+  width: 120px !important;
+}
+
+.react-datepicker__time-container .react-datepicker__time {
+  background: transparent !important;
+  border-radius: 0 0 16px 16px !important;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {
+  width: 100% !important;
+  border-radius: 0 0 16px 16px !important;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list {
+  padding: 6px 4px !important;
+  max-height: 240px !important;
+  height: 240px !important;
+}
+
+/* Custom Scrollbar for Time Picker */
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--brand));
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {
+  height: 38px !important;
+  padding: 0 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 3px 6px !important;
+  border-radius: 10px !important;
+  color: #CBD5E1 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.02em !important;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #FFFFFF !important;
+  transform: translateX(2px) !important;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected {
+  background: linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--brand-2)) 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgb(var(--brand)/0.5) !important;
+}
+
+.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {
+  background: linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--brand-2)) 100%) !important;
+  color: #FFFFFF !important;
+}
+
+/* ========================================================
+   GLOBAL LUXURY SCROLLBAR & SCROLL EFFECTS
+   ======================================================== */
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--brand)) #070B17;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070B17;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgb(var(--brand)) 0%, rgb(var(--brand-2)) 100%);
+  border-radius: 9999px;
+  border: 2px solid #070B17;
+  box-shadow: 0 0 10px rgb(var(--brand)/0.4);
+  transition: all 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgb(var(--brand-2)) 0%, rgb(var(--brand)) 100%);
+  box-shadow: 0 0 16px rgb(var(--brand)/0.8);
+}
+
+/* ========================================================
+   HW RENTAL "NIGHT DRIVE" YARDIMCI SINIFLARI (bkz. DESIGN.md)
+   ======================================================== */
+@layer utilities {
+  .hw-gradient-text {
+    background: linear-gradient(100deg, rgb(var(--brand)) 0%, #7FA2FF 45%, rgb(var(--brand-2)) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hw-grid-dots {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+  .hw-grid-dots-light {
+    background-image: radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+  .hw-glass {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .hw-paper { background-color: #F4F6FB; }
+  .dark .hw-paper { background-color: #0A1020; }
+}
+
+/* Yasal sayfalar metin stili (LegalLayout) */
+.hw-legal { color: #475569; font-size: 15.5px; line-height: 1.8; }
+.dark .hw-legal { color: #94A3B8; }
+.hw-legal h2 { scroll-margin-top: 110px; margin: 2.6rem 0 0.9rem; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; color: #070B17; display: flex; gap: .75rem; align-items: baseline; }
+.hw-legal h2:first-child { margin-top: 0; }
+.hw-legal h2::before { content: ''; width: 18px; height: 3px; border-radius: 9999px; background: linear-gradient(90deg, rgb(var(--brand)), rgb(var(--brand-2))); transform: translateY(-6px); flex-shrink: 0; }
+.dark .hw-legal h2 { color: #fff; }
+.hw-legal h3 { margin: 1.6rem 0 .5rem; font-weight: 700; color: #0F172A; }
+.dark .hw-legal h3 { color: #E2E8F0; }
+.hw-legal p { margin-bottom: 1rem; }
+.hw-legal ul, .hw-legal ol { margin: 0 0 1.2rem 1.25rem; list-style: disc; }
+.hw-legal ol { list-style: decimal; }
+.hw-legal li { margin-bottom: .45rem; padding-left: .25rem; }
+.hw-legal li::marker { color: rgb(var(--brand)); }
+.hw-legal strong { color: #0F172A; font-weight: 700; }
+.dark .hw-legal strong { color: #fff; }
+.hw-legal a { color: rgb(var(--brand)); text-decoration: underline; text-underline-offset: 3px; }

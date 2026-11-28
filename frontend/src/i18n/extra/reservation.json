@@ -1,0 +1,62 @@
+{
+  "en": {
+    "reservationPage": {
+      "steps": {
+        "vehicle": "Vehicle",
+        "driver": "Driver",
+        "trip": "Trip",
+        "extras": "Extras",
+        "payment": "Payment"
+      },
+      "stepOf": "Step {{current}} of {{total}}",
+      "secureCheckout": "Secure checkout",
+      "boardingPass": "Boarding pass",
+      "route": "Your route",
+      "from": "From",
+      "to": "To",
+      "carRental": "Car rental",
+      "serviceFee": "Service fee",
+      "showSummary": "Summary",
+      "hideSummary": "Close"
+    },
+    "reservationConfirmationPage": {
+      "eyebrow": "Booking confirmed",
+      "subtitle": "Your car is reserved. Keep this ticket handy for pick-up.",
+      "ticket": "Rental ticket"
+    },
+    "paymentResultPage": {
+      "eyebrowSuccess": "Payment approved",
+      "eyebrowFail": "Payment declined"
+    }
+  },
+  "tr": {
+    "reservationPage": {
+      "steps": {
+        "vehicle": "Araç",
+        "driver": "Sürücü",
+        "trip": "Yolculuk",
+        "extras": "Ekstralar",
+        "payment": "Ödeme"
+      },
+      "stepOf": "Adım {{current}} / {{total}}",
+      "secureCheckout": "Güvenli ödeme",
+      "boardingPass": "Biniş kartı",
+      "route": "Rotanız",
+      "from": "Alış",
+      "to": "İade",
+      "carRental": "Araç kirası",
+      "serviceFee": "Hizmet bedeli",
+      "showSummary": "Özet",
+      "hideSummary": "Kapat"
+    },
+    "reservationConfirmationPage": {
+      "eyebrow": "Rezervasyon onaylandı",
+      "subtitle": "Aracınız ayrıldı. Teslim alırken bu bileti yanınızda bulundurun.",
+      "ticket": "Kiralama bileti"
+    },
+    "paymentResultPage": {
+      "eyebrowSuccess": "Ödeme onaylandı",
+      "eyebrowFail": "Ödeme reddedildi"
+    }
+  }
+}

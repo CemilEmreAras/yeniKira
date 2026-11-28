@@ -1,0 +1,109 @@
+/* ==========================================================================
+   HW RENTAL - NEXT-GEN VIP LOADING EXPERIENCE
+   ========================================================================== */
+
+.loading-highway-grid {
+  position: absolute;
+  bottom: 0;
+  left: -50%;
+  right: -50%;
+  height: 45vh;
+  background-image: 
+    linear-gradient(to right, rgb(var(--brand)/0.08) 1px, transparent 1px),
+    linear-gradient(to top, rgb(var(--brand)/0.12) 1px, transparent 1px);
+  background-size: 60px 40px;
+  transform: perspective(300px) rotateX(65deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 40%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 40%, transparent 100%);
+  animation: road-grid-move 1.4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes road-grid-move {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 40px;
+  }
+}
+
+/* Scanner beam across the vehicle stage */
+@keyframes laser-scanner {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+.scanner-beam {
+  animation: laser-scanner 2.4s ease-in-out infinite;
+}
+
+/* Leading spark on progress bar */
+@keyframes spark-shimmer {
+  0%, 100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+.progress-spark {
+  animation: spark-shimmer 1s ease-in-out infinite;
+}
+
+/* Luxury vehicle wheel spin & road speed lines */
+@keyframes wheel-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.car-wheel-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wheel-rotate 0.85s linear infinite;
+}
+
+@keyframes speed-streak {
+  0% {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(-180px);
+    opacity: 0;
+  }
+}
+
+.road-streak-1 {
+  animation: speed-streak 1.1s linear infinite;
+}
+
+.road-streak-2 {
+  animation: speed-streak 1.1s linear infinite 0.55s;
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
 import { createReservation, getLocations, validateCoupon, checkCarAvailability } from '../services/api'
@@ -7,8 +7,11 @@ import SEO from '../components/SEO';
 import { useCurrency } from '../context/CurrencyContext'
 import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion'
-import { EASE, MonoTag } from '../components/ui/hw'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  Icon, Price, AnimatedNumber, Card, Section, Badge, Button, Field, inputClass,
+  SelectCard, CheckDot, TripTimeline, SummaryRow, CarStage, Skeleton,
+} from '../components/booking/kit'
 // import { loadStripe } from '@stripe/stripe-js';
 // import { Elements } from '@stripe/react-stripe-js';
 // import PaymentForm from '../components/PaymentForm';
@@ -19,123 +22,55 @@ const isDev = false
 
 
 /* =====================================================================
- * HW Rental — Rezervasyon sayfası görsel yardımcıları (yalnızca sunum)
+ * HW Rental — Checkout presentation helpers (display only, no business logic)
+ * Design spec: frontend/BOOKING.md → "Checkout"
  * ===================================================================== */
-const STEP_IDS = ['res-vehicle', 'res-driver', 'res-trip', 'res-extras', 'res-payment']
 
-// Çeviri metinlerinin başındaki emoji / sembolleri yalnızca görüntülemede temizler
+// Strips leading emoji / check symbols that some translation strings carry
 const cleanText = (s) => (typeof s === 'string' ? s.replace(/^[\p{Extended_Pictographic}️✓✔✗\s]+/u, '') : s)
-
+// "First Name *" → "First Name" (the Field component renders its own required marker)
+const bareLabel = (s) => (typeof s === 'string' ? s.replace(/\s*\*\s*$/, '') : s)
 const fmtMoney = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-const inputCls =
-  'w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-base sm:text-[15px] text-slate-900 placeholder:text-slate-400 shadow-[0_1px_0_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-200 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15 dark:border-white/10 dark:bg-ink-700/60 dark:text-white dark:placeholder:text-slate-500 [color-scheme:light] dark:[color-scheme:dark]'
-
-const ICONS = {
-  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0',
-  baby: 'M9 7a3 3 0 106 0 3 3 0 00-6 0zm-3 13l2-7h8l2 7M8 13l-2-2m10 2l2-2',
-  compass: 'M12 21a9 9 0 100-18 9 9 0 000 18zm3.5-12.5l-2 5-5 2 2-5 5-2z',
-  shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z',
-  shieldCheck: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3zm-3 9l2 2 4-4',
-  cap: 'M3 9l9-4 9 4-9 4-9-4zm4 2v4c0 1.5 2.5 3 5 3s5-1.5 5-3v-4',
-  refresh: 'M20 11a8 8 0 00-14.9-3M4 5v3.5h3.5M4 13a8 8 0 0014.9 3M20 19v-3.5h-3.5',
-  seat: 'M7 20v-3h10v3M6 13h12v4H6zM8 13V6a2 2 0 012-2h4a2 2 0 012 2v7',
-  gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zm0-12v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1M7.7 16.3l-2.1 2.1',
-  bolt: 'M13 3L5 13h6l-1 8 8-10h-6l1-8z',
-  lock: 'M6 11h12v9H6zm2 0V8a4 4 0 018 0v3',
-  alert: 'M12 9v4m0 3.5v.01M10.3 4.3L2.6 18a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 4.3a2 2 0 00-3.4 0z',
-  arrowLeft: 'M19 12H5m6-6l-6 6 6 6',
-  arrowRight: 'M5 12h14m-6-6l6 6-6 6',
-  tag: 'M3 12V4h8l10 10-8 8L3 12zm5-4.5h.01',
-  info: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-5v-5m0-3h.01',
-  x: 'M6 6l12 12M18 6L6 18',
-  chevronUp: 'M6 15l6-6 6 6',
-  pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21zm0-9a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
-  plane: 'M10 14l-6 2v-2l6-4V5a2 2 0 014 0v5l6 4v2l-6-2v4l2 1.5V21l-4-1-4 1v-1.5l2-1.5v-4z',
-  calendar: 'M4 7h16v13H4zM4 11h16M8 3v4m8-4v4',
-  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
-  check: 'M5 12.5l4.5 4.5L19 7.5',
-  minus: 'M5 12h14',
-}
-
-function Icon({ name, className = 'h-5 w-5', strokeWidth = 1.8 }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <path d={ICONS[name] || ICONS.info} />
-    </svg>
-  )
-}
 
 const EXTRA_ICON = {
   additionalDriver: 'user',
   babySeat: 'baby',
   childSeat: 'baby',
-  navigation: 'compass',
-  gps: 'compass',
+  navigation: 'nav',
+  gps: 'nav',
   scdw: 'shield',
   fullInsurance: 'shield',
-  youngDriver: 'cap',
-  extendedCancellation: 'refresh',
+  youngDriver: 'driver',
+  extendedCancellation: 'calendar',
 }
 
-/** Sayı değişince yaylı (spring) geçişle akan fiyat */
-function AnimatedNumber({ value, className = '' }) {
-  const mv = useMotionValue(Number(value) || 0)
-  const spring = useSpring(mv, { stiffness: 140, damping: 22, mass: 0.6 })
-  const text = useTransform(spring, (v) => fmtMoney(v))
-  useEffect(() => { mv.set(Number(value) || 0) }, [value, mv])
-  return <motion.span className={`tabular-nums ${className}`}>{text}</motion.span>
-}
+const T = 'booking.checkout'
 
-/** Seçim kartlarındaki çizilerek beliren onay işareti */
-function CheckMark({ on, tone = 'brand', shape = 'square' }) {
-  const onCls = tone === 'risk' ? 'border-red-600 bg-red-600' : 'border-brand bg-brand'
+/** Card-styled radio (same look as kit SelectCard, but wraps a real <input type="radio">). */
+function RadioCard({ checked, children, className = '', ...input }) {
   return (
-    <motion.span
-      initial={false}
-      animate={{ scale: on ? 1 : 0.92 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-      className={`flex h-6 w-6 shrink-0 items-center justify-center border-2 transition-colors duration-200 ${shape === 'round' ? 'rounded-full' : 'rounded-lg'} ${on ? `${onCls} text-white` : 'border-slate-300 bg-white text-transparent dark:border-white/20 dark:bg-transparent'}`}
+    <label
+      className={`relative flex cursor-pointer flex-col rounded-2xl border bg-white p-4 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2 dark:bg-white/[0.03] dark:ring-offset-ink-900 ${
+        checked
+          ? 'border-ink shadow-[0_0_0_1px_#070B17] dark:border-white dark:shadow-[0_0_0_1px_#fff]'
+          : 'border-slate-200 hover:border-slate-400 dark:border-white/10 dark:hover:border-white/30'
+      } ${className}`}
     >
-      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <motion.path d={ICONS.check} initial={false} animate={{ pathLength: on ? 1 : 0, opacity: on ? 1 : 0 }} transition={{ duration: 0.35, ease: EASE }} />
-      </svg>
-    </motion.span>
-  )
-}
-
-function FieldLabel({ children, optional }) {
-  return (
-    <label className="mb-2 flex items-center justify-between gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-      <span>{children}</span>
-      {optional && <span className="normal-case tracking-normal text-slate-400 dark:text-slate-500">{optional}</span>}
+      <input type="radio" checked={checked} className="sr-only" {...input} />
+      {children}
     </label>
   )
 }
 
-/** Açık "kâğıt" form kartı */
-function Panel({ id, index, eyebrow, title, children, className = '' }) {
-  return (
-    <motion.section
-      id={id}
-      initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.8, ease: EASE }}
-      className={`scroll-mt-[150px] rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-[0_24px_60px_-40px_rgba(7,11,23,0.35)] sm:p-7 dark:border-white/10 dark:bg-ink-800/70 ${className}`}
-    >
-      <header className="mb-6 flex items-start gap-4">
-        <span className="font-mono text-[13px] font-bold text-brand dark:text-brand-2">{index}</span>
-        <div className="min-w-0 flex-1">
-          {eyebrow && <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">{eyebrow}</div>}
-          <h2 className="m-0 text-xl font-extrabold tracking-[-0.03em] text-slate-900 sm:text-2xl dark:text-white">{title}</h2>
-        </div>
-      </header>
-      {children}
-    </motion.section>
-  )
+/** Small chevron used between progress steps. */
+function Chevron() {
+  return <Icon name="chevD" className="h-3.5 w-3.5 -rotate-90 text-slate-300 dark:text-slate-600" strokeWidth={2} />
 }
 
+/** Spinner for busy states (border only, no decoration). */
+function Spinner({ className = 'h-4 w-4' }) {
+  return <span className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent opacity-80 ${className}`} aria-hidden="true" />
+}
 
 function Reservation() {
   const { t, i18n } = useTranslation()
@@ -1397,47 +1332,86 @@ function Reservation() {
   }
 
   // ---------------------------------------------------------------
-  // Sunum (UI) durumları — iş mantığını etkilemez
+  // Presentation (UI) state — does not affect business logic
   // ---------------------------------------------------------------
-  const [activeStep, setActiveStep] = useState(0)
   const [summaryOpen, setSummaryOpen] = useState(false)
+  const [couponOpen, setCouponOpen] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const lastInvalidAt = useRef(0)
 
+  // Mobile summary sheet: close on Escape, lock page scroll while open
   useEffect(() => {
-    if (loading || !car) return
-    if (typeof window === 'undefined' || typeof window.IntersectionObserver === 'undefined') return
-    const els = STEP_IDS.map(id => document.getElementById(id)).filter(Boolean)
-    if (!els.length) return
-    const obs = new window.IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (en.isIntersecting) {
-          const i = STEP_IDS.indexOf(en.target.id)
-          if (i >= 0) setActiveStep(i)
-        }
-      })
-    }, { rootMargin: '-40% 0px -55% 0px' })
-    els.forEach(el => obs.observe(el))
-    return () => obs.disconnect()
-  }, [loading, car])
+    if (!summaryOpen) return
+    const onKey = (e) => { if (e.key === 'Escape') setSummaryOpen(false) }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [summaryOpen])
 
-  const scrollToStep = (i) => {
-    const el = document.getElementById(STEP_IDS[i])
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // Native validation stays in charge (required / type / min + handleInvalid's localized message).
+  // We only move the message from the browser bubble to an inline error and bring the first invalid field into view.
+  const onFieldInvalid = (e) => {
+    handleInvalid(e)
+    e.preventDefault()
+    const el = e.target
+    const message = el.validationMessage
+    setFieldErrors(prev => ({ ...prev, [el.name]: message }))
+    const now = Date.now()
+    if (now - lastInvalidAt.current > 400) {
+      lastInvalidAt.current = now
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.focus({ preventScroll: true })
+    }
+  }
+
+  const onFieldInput = (e) => {
+    e.target.setCustomValidity('')
+    const { name } = e.target
+    setFieldErrors(prev => (prev[name] ? { ...prev, [name]: undefined } : prev))
   }
 
   if (loading) {
     return (
-      <div className="hw-paper min-h-[70vh]">
+      <div className="min-h-[70vh] bg-slate-50 dark:bg-ink">
         <SEO title={t('reservation.pageTitle')} noindex={true} />
-        <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-center gap-5 px-5 py-28 text-center">
-          <div className="relative h-1 w-48 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-            <motion.span
-              className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-gradient-to-r from-brand to-brand-2"
-              animate={{ x: ['-100%', '300%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          </div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-            {t('home.loading')}
+        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 sm:px-6 lg:px-8" aria-busy="true">
+          <span className="sr-only">{t('home.loading')}</span>
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <Skeleton className="mt-7 h-8 w-64 max-w-full" />
+          <Skeleton className="mt-2 h-4 w-96 max-w-full" />
+          <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+            <div className="space-y-6">
+              {[0, 1, 2].map((i) => (
+                <Card key={i} className="p-5 sm:p-7">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-6 w-6 rounded-full" />
+                    <Skeleton className="h-5 w-44" />
+                  </div>
+                  <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                    <Skeleton className="h-40 rounded-2xl" />
+                    <Skeleton className="h-40 rounded-2xl" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+            <Card className="hidden p-5 lg:block">
+              <div className="flex gap-4">
+                <Skeleton className="h-20 w-28 rounded-xl" />
+                <div className="flex-1 space-y-2 pt-1">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+              </div>
+              <Skeleton className="mt-6 h-24" />
+              <div className="mt-6 space-y-3">
+                {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-4" />)}
+              </div>
+              <Skeleton className="mt-6 h-10" />
+            </Card>
           </div>
         </div>
       </div>
@@ -1446,26 +1420,40 @@ function Reservation() {
 
   if (!car) {
     return (
-      <div className="hw-paper min-h-[70vh]">
+      <div className="min-h-[70vh] bg-slate-50 dark:bg-ink">
         <SEO title={t('reservation.pageTitle')} noindex={true} />
-        <div className="mx-auto max-w-xl px-5 py-28 text-center">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10 text-red-600 dark:text-red-400">
-            <Icon name="alert" className="h-7 w-7" />
-          </div>
-          <p className="text-lg font-semibold text-red-600 dark:text-red-400">{t('reservation.carNotFound')}</p>
-          <Link to="/cars" className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-colors hover:bg-brand-600">
-            <Icon name="arrowLeft" className="h-4 w-4" />
-            {t('reservation.backToCars', 'Araç Listesine Dön')}
-          </Link>
+        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 lg:px-8">
+          <Card className="mx-auto max-w-md p-8 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300">
+              <Icon name="info" className="h-6 w-6" />
+            </span>
+            <h1 className="mt-5 text-xl font-semibold tracking-tight text-ink dark:text-white">{t('reservation.carNotFound')}</h1>
+            <p className="mt-2 text-[15px] text-slate-500 dark:text-slate-400">{t(`${T}.notFoundBody`)}</p>
+            <Link
+              to="/cars"
+              className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-semibold text-white transition-colors hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              <Icon name="arrowL" className="h-4 w-4" />
+              {t(`${T}.backToResults`)}
+            </Link>
+          </Card>
         </div>
       </div>
     )
   }
 
-  // ---- Görüntüleme için türetilen değerler (yalnızca okuma) ----
+  // ---- Values derived for display only (read-only) ----
   const cdwOn = !!selectedExtras['cdw']
   const carImageFallback = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5BcmHDpyBSZXNtaTwvdGV4dD48L3N2Zz4='
-  const carName = `${car.brand || car.Brand || ''} ${car.model || car.Car_Name || ''}`.trim()
+  const onCarImgError = (e) => {
+    if (!e.target.src.includes('data:image/svg+xml')) {
+      e.target.src = carImageFallback
+    }
+  }
+  // Display-only: "FIAT EGEA" -> "Fiat Egea" (short codes like BMW / VW stay upper-case), same as the results page
+  const carName = `${car.brand || car.Brand || ''} ${car.model || car.Car_Name || ''}`
+    .trim()
+    .replace(/[A-ZÇĞİÖŞÜ]{4,}/g, (w) => w.charAt(0) + w.slice(1).toLowerCase())
   const categoryLabel = (() => {
     const categoryRaw = (car.group_str || car.groupStr || car.Group_Str || 'STANDARD').trim().toUpperCase()
     const map = {
@@ -1486,1239 +1474,934 @@ function Reservation() {
   const seatsCount = car.seats || car.Seats || car.chairs || car.Chairs || 5
   const hasDates = !!(formData.pickupDate && formData.dropoffDate)
   const daysCount = calculateDays()
+  const billedDays = Math.max(daysCount, 1)
   const dropoffDisplay = formData.sameLocation ? formData.pickupLocation : formData.dropoffLocation
   const otherExtras = extrasConfig.filter(e => e.key !== 'cdw')
+  const selectedList = extrasConfig.filter(e => selectedExtras[e.key])
 
-  const steps = [
-    t('reservationPage.steps.vehicle'),
-    t('reservationPage.steps.driver'),
-    t('reservationPage.steps.trip'),
-    t('reservationPage.steps.extras'),
-    t('reservationPage.steps.payment'),
+  const cdwPerDay = convertPriceSync(6)
+  const totalPrice = calculateTotalPrice()
+  const payNow = calculateAmountToPayNow()
+  const payAtPickup = Math.max(0, Number((totalPrice - payNow).toFixed(2)))
+  const payPartAmount = convertPriceSync(calculatePayPartAmountEUR())
+  const payPartRest = Math.max(0, Number((calculateRawTotalPrice() - payPartAmount).toFixed(2)))
+  const submitDisabled = submitting || availabilityChecking || !!availabilityError || !formData.pickupDate || !formData.dropoffDate
+
+  const lang = i18n.language || 'en'
+  const prettyDate = (d, opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => {
+    if (!d) return ''
+    const dt = new Date(`${d}T00:00:00`)
+    if (isNaN(dt.getTime())) return formatDate(d)
+    try { return dt.toLocaleDateString(lang, opts) } catch { return formatDate(d) }
+  }
+  const placeLine = (loc) => [loc?.city, loc?.address].filter(Boolean).join(' · ')
+  const daysText = (n) => t(`${T}.daysCount`, { count: n })
+  const symbol = currencySymbol
+
+  // Numbered sections (extras disappears if the car has none)
+  let stepCounter = 0
+  const stepNo = {
+    protection: ++stepCounter,
+    extras: otherExtras.length > 0 ? ++stepCounter : null,
+    driver: ++stepCounter,
+    trip: ++stepCounter,
+    payment: ++stepCounter,
+  }
+
+  const protectionFeatures = [
+    t(`${T}.protection.features.excess`),
+    t(`${T}.protection.features.deposit`),
+    t(`${T}.protection.features.bodyGlass`),
+    t(`${T}.protection.features.roadside`),
   ]
 
-  const carImg = (cls) => (
-    <img
-      src={car.image || carImageFallback}
-      alt={carName}
-      className={cls}
-      onError={(e) => {
-        if (!e.target.src.includes('data:image/svg+xml')) {
-          e.target.src = carImageFallback
-        }
-      }}
-      loading="lazy"
-    />
-  )
+  const progress = [
+    { key: 'search', to: '/', done: true },
+    { key: 'selectCar', to: '/cars', done: true },
+    { key: 'details', current: true },
+    { key: 'payment' },
+  ]
 
-  // Boarding-pass özeti (masaüstünde yan kart, mobilde açılır panel)
-  const renderSummary = ({ perforated = true } = {}) => (
-    <div className="relative">
-      {/* Rota */}
-      <div className="px-5 pt-5 sm:px-6">
-        <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-slate-500">
-          {t('reservationPage.route')}
+  const chooseFullProtection = () => setSelectedExtras(prev => ({ ...prev, cdw: true }))
+  const chooseBasicProtection = () => setSelectedExtras(prev => ({ ...prev, cdw: false }))
+
+  /* ---------------- Summary (desktop card + mobile sheet) ---------------- */
+  const renderSummary = () => (
+    <div>
+      {/* Car */}
+      <div className="flex gap-4 p-5">
+        <CarStage src={car.image || carImageFallback} alt={carName} onError={onCarImgError} className="h-20 w-28 shrink-0 rounded-xl" />
+        <div className="min-w-0 pt-0.5">
+          <p className="truncate text-[15px] font-semibold tracking-tight text-ink dark:text-white" title={carName}>{carName}</p>
+          <p className="text-[13px] text-slate-500 dark:text-slate-400">{t('reservation.orSimilar')} · {categoryLabel}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5"><Icon name="seat" className="h-3.5 w-3.5 text-slate-400" />{seatsCount} {t('reservation.seats').toLowerCase()}</span>
+            <span className="inline-flex items-center gap-1.5"><Icon name="gear" className="h-3.5 w-3.5 text-slate-400" />{transmissionLabel}</span>
+          </p>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-          <div className="min-w-0">
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-brand-2">{t('reservationPage.from')}</div>
-            <div className="truncate text-lg font-extrabold tracking-[-0.02em]" title={formData.pickupLocation.city}>
-              {formData.pickupLocation.city || '—'}
-            </div>
-          </div>
-          <div className="relative flex w-16 items-center sm:w-20" aria-hidden="true">
-            <span className="h-2 w-2 shrink-0 rounded-full border-2 border-brand-2" />
-            <svg className="h-2 flex-1" viewBox="0 0 60 4" preserveAspectRatio="none">
-              <line x1="0" y1="2" x2="60" y2="2" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 4" className="text-white/30" />
-            </svg>
-            <motion.span
-              className="absolute top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-brand-2 shadow-[0_0_10px_rgb(var(--brand-2))]"
-              animate={{ left: ['10%', '85%'] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', repeatType: 'reverse' }}
-            />
-            <span className="h-2 w-2 shrink-0 rounded-full bg-brand-2" />
-          </div>
-          <div className="min-w-0 text-right">
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-brand-2">{t('reservationPage.to')}</div>
-            <div className="truncate text-lg font-extrabold tracking-[-0.02em]" title={dropoffDisplay.city}>
-              {dropoffDisplay.city || '—'}
-            </div>
-          </div>
-        </div>
+      </div>
+
+      {/* Trip */}
+      <div className="border-t border-slate-100 px-5 py-4 dark:border-white/5">
+        <TripTimeline
+          compact
+          pickup={{ label: t(`${T}.summary.pickup`), date: hasDates ? prettyDate(formData.pickupDate) : '—', time: hasDates ? formatTime(formData.pickupTime) : '', place: placeLine(formData.pickupLocation) }}
+          ret={{ label: t(`${T}.summary.return`), date: hasDates ? prettyDate(formData.dropoffDate) : '—', time: hasDates ? formatTime(formData.dropoffTime) : '', place: placeLine(dropoffDisplay) }}
+        />
       </div>
 
       {hasDates ? (
         <>
-          {/* Tarih çipleri */}
-          <div className="mt-4 grid grid-cols-2 gap-2 px-5 sm:px-6">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{t('reservation.pickupDateLabel')}</div>
-              <div className="mt-1 font-mono text-[13px] font-semibold text-white">{formatDate(formData.pickupDate)}</div>
-              <div className="font-mono text-[12px] text-brand-2">{formatTime(formData.pickupTime)}</div>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-right">
-              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{t('reservation.dropoffDateLabel')}</div>
-              <div className="mt-1 font-mono text-[13px] font-semibold text-white">{formatDate(formData.dropoffDate)}</div>
-              <div className="font-mono text-[12px] text-brand-2">{formatTime(formData.dropoffTime)}</div>
-            </div>
-          </div>
-          <div className="mt-2 flex items-center justify-center gap-2 px-5 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400 sm:px-6">
-            <span className="h-px w-6 bg-white/15" />
-            <span>{t('reservation.numberOfDays')}: <span className="text-white">{daysCount} {t('reservation.days')}</span></span>
-            <span className="h-px w-6 bg-white/15" />
-          </div>
-
-          {/* Perforasyon */}
-          <div className="relative my-5" aria-hidden="true">
-            {perforated && (
-              <>
-                <span className="hw-paper absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full" />
-                <span className="hw-paper absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full" />
-              </>
+          {/* Price breakdown */}
+          <div className="border-t border-slate-100 px-5 py-3 dark:border-white/5">
+            <SummaryRow
+              label={<>{t(`${T}.summary.rental`)} <span className="text-slate-400 dark:text-slate-500">· {daysText(daysCount)}</span></>}
+              value={<Price value={convertPriceSync(calculateBasePrice())} symbol={symbol} size="sm" />}
+            />
+            {selectedList.map((extra) => (
+              <SummaryRow
+                key={extra.key}
+                label={extra.key === 'cdw' ? t(`${T}.protection.fullName`) : extra.label}
+                value={<Price value={convertPriceSync(extra.pricePerDay * billedDays)} symbol={symbol} size="sm" />}
+              />
+            ))}
+            {!cdwOn && (
+              <SummaryRow
+                label={t(`${T}.summary.damageCover`)}
+                value={<span className="font-medium text-amber-700 dark:text-amber-300">{t(`${T}.summary.notCovered`)}</span>}
+              />
             )}
-            <div className="mx-5 border-t-2 border-dashed border-white/15 sm:mx-6" />
-          </div>
-
-          {/* Fiyat dökümü */}
-          <div className="space-y-2.5 px-5 text-sm sm:px-6">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-slate-400">{t('reservationPage.carRental')}</span>
-              <span className="font-semibold text-white">{currencySymbol} <AnimatedNumber value={convertPriceSync(calculateBasePrice())} /></span>
-            </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-slate-400">{t('reservationPage.serviceFee')}</span>
-              <span className="font-semibold text-white">{currencySymbol} <AnimatedNumber value={calculateCommission()} /></span>
-            </div>
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-slate-400">{t('reservation.extras')}</span>
-              <div className="text-right">
-                <span className="font-semibold text-white">{currencySymbol} <AnimatedNumber value={calculateExtrasPrice()} /></span>
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={cdwOn ? 'cdw-on' : 'cdw-off'}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.25 }}
-                    className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${cdwOn ? 'bg-brand-2/15 text-brand-2' : 'bg-red-600 text-white'}`}
-                  >
-                    <Icon name={cdwOn ? 'shieldCheck' : 'alert'} className="h-3.5 w-3.5" strokeWidth={2.2} />
-                    {cdwOn
-                      ? cleanText(t('reservation.cdwIncludedNotice', '🛡️ CDW Kasko Güvencesi Dahil'))
-                      : cleanText(t('reservation.cdwMissingSidebarNotice', '⚠️ CDW Koruması Seçilmedi (Yüksek Risk)'))}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
-
-            {/* Kupon */}
-            <div className="!mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-              <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                <Icon name="tag" className="h-3.5 w-3.5" />
-                <span>{t('reservation.couponTitle')}</span>
-              </div>
-              {appliedCoupon ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-brand-2/30 bg-brand-2/10 px-3 py-2">
-                  <div className="min-w-0">
-                    <span className="block truncate font-mono text-sm font-bold text-brand-2">{appliedCoupon.code}</span>
-                    <span className="block text-xs text-slate-300">
-                      {t('reservation.couponAppliedDiscount', { symbol: currencySymbol, amount: appliedCoupon.discountAmount.toFixed(2) })}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRemoveCoupon}
-                    className="shrink-0 cursor-pointer rounded-full border border-white/15 px-3 py-1 text-xs font-bold text-slate-200 transition-colors hover:border-white/40 hover:text-white"
-                  >
-                    {t('reservation.couponRemove')}
-                  </button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder={t('reservation.couponPlaceholder')}
-                    value={couponCodeInput}
-                    onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
-                    className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/[0.06] px-4 py-2 font-mono text-base uppercase text-white placeholder:text-slate-500 focus:border-brand-2 focus:outline-none sm:text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCoupon}
-                    disabled={couponLoading || !couponCodeInput.trim()}
-                    className="shrink-0 cursor-pointer rounded-full bg-white px-4 py-2 text-xs font-bold text-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {couponLoading ? '...' : t('reservation.couponApply')}
-                  </button>
-                </div>
-              )}
-              <AnimatePresence>
-                {couponMessage && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className={`overflow-hidden text-xs font-medium ${couponMessage.type === 'success' ? 'text-brand-2' : 'text-red-400'}`}
-                  >
-                    <div className="pt-2">{couponMessage.text}</div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
+            <SummaryRow label={t(`${T}.summary.serviceFee`)} value={<Price value={calculateCommission()} symbol={symbol} size="sm" />} />
             <AnimatePresence initial={false}>
               {appliedCoupon && appliedCoupon.discountAmount > 0 && (
                 <motion.div
+                  key="coupon-row"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2 }}
                   className="overflow-hidden"
                 >
-                  <div className="flex items-baseline justify-between gap-3 pt-1 font-semibold text-brand-2">
-                    <span className="min-w-0 truncate">{t('reservation.couponDiscount')} ({appliedCoupon.code})</span>
-                    <span>-{currencySymbol} {appliedCoupon.discountAmount.toFixed(2)}</span>
-                  </div>
+                  <SummaryRow
+                    label={<span className="text-emerald-700 dark:text-emerald-400">{t('reservation.couponDiscount')} · {appliedCoupon.code}</span>}
+                    value={<span className="text-emerald-700 dark:text-emerald-400">−{symbol}{fmtMoney(appliedCoupon.discountAmount)}</span>}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Toplam */}
-          <div className="mt-5 border-t border-white/10 px-5 pt-4 sm:px-6">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm font-semibold text-slate-300">{t('reservation.totalPrice')}</span>
-              <span className="text-xl font-extrabold tracking-[-0.02em] text-white">
-                {currencySymbol} <AnimatedNumber value={calculateTotalPrice()} />
+          {/* Total */}
+          <div className="border-t border-slate-100 px-5 pb-5 pt-4 dark:border-white/5">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-[15px] font-semibold text-ink dark:text-white">{t(`${T}.summary.total`)}</span>
+              <span className="text-2xl font-semibold tracking-tight text-ink dark:text-white">
+                <span className="mr-0.5 align-top text-[0.62em] font-medium opacity-70">{symbol}</span>
+                <AnimatedNumber value={totalPrice} format={fmtMoney} />
               </span>
             </div>
-            <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-slate-500">
-              <span>{t('reservation.paymentType')}</span>
-              <span className="font-semibold text-slate-300">{formData.paymentType === 'payPart' ? t('reservation.payPart') : t('reservation.payFull')}</span>
-            </div>
-          </div>
-          <div className="relative mt-4 overflow-hidden bg-gradient-to-r from-brand to-brand-600 px-5 py-4 sm:px-6">
-            <div className="hw-grid-dots absolute inset-0 opacity-30" aria-hidden="true" />
-            <div className="relative flex items-end justify-between gap-3">
-              <div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/70">{t('reservation.toPayNow')}</div>
-                <div className="mt-0.5 text-[11px] text-white/60">{t('reservationPage.secureCheckout')}</div>
+            <p className="mt-0.5 text-right text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.summary.forDays`, { count: daysCount })}</p>
+
+            <dl className="mt-4 divide-y divide-slate-200/70 rounded-xl bg-slate-50 px-4 py-1 text-sm dark:divide-white/5 dark:bg-white/[0.04]">
+              <div className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-slate-700 dark:text-slate-200">
+                  {t(`${T}.summary.payNow`)}
+                  <span className="text-slate-400 dark:text-slate-500"> · {formData.paymentType === 'payPart' ? t('reservation.payPart') : t('reservation.payFull')}</span>
+                </dt>
+                <dd className="font-semibold tabular-nums text-ink dark:text-white">{symbol}<AnimatedNumber value={payNow} format={fmtMoney} /></dd>
               </div>
-              <div className="text-right text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl">
-                {currencySymbol} <AnimatedNumber value={calculateAmountToPayNow()} />
+              <div className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-slate-700 dark:text-slate-200">{t(`${T}.summary.payAtPickup`)}</dt>
+                <dd className="font-medium tabular-nums text-ink dark:text-white">{symbol}<AnimatedNumber value={payAtPickup} format={fmtMoney} /></dd>
               </div>
-            </div>
+            </dl>
           </div>
         </>
       ) : (
-        <div className="px-5 py-8 text-center text-sm text-slate-400 sm:px-6">
+        <p className="border-t border-slate-100 px-5 py-6 text-center text-sm text-slate-500 dark:border-white/5 dark:text-slate-400">
           {t('reservation.pleaseSelectDates')}
-        </div>
+        </p>
       )}
     </div>
   )
 
+  const renderHelp = () => (
+    <div className="px-5 py-4 text-sm">
+      <p className="font-medium text-ink dark:text-white">{t(`${T}.help.title`)}</p>
+      <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.help.body`)}</p>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
+        <a href="mailto:info@hwrental.com" className="inline-flex items-center gap-1.5 rounded font-medium text-slate-700 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-200 dark:hover:text-white">
+          <Icon name="mail" className="h-4 w-4 text-slate-400" />info@hwrental.com
+        </a>
+        <Link to="/contact" className="inline-flex items-center gap-1.5 rounded font-medium text-slate-700 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-200 dark:hover:text-white">
+          <Icon name="phone" className="h-4 w-4 text-slate-400" />{t(`${T}.help.contact`)}
+        </Link>
+      </div>
+    </div>
+  )
+
+  const linkCls = 'rounded font-medium text-ink underline decoration-slate-300 underline-offset-2 hover:decoration-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-white dark:decoration-white/30'
+  const dateInputCls = `${inputClass} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`
+
   return (
-    <div className="hw-paper min-h-screen pb-32 text-slate-900 transition-colors duration-300 lg:pb-20 dark:text-slate-100">
+    <div className="min-h-screen bg-slate-50 pb-32 text-slate-700 lg:pb-20 dark:bg-ink dark:text-slate-300">
       <SEO title={t('reservation.pageTitle')} noindex={true} />
 
-      {/* ============ Gece bandı: başlık ============ */}
-      <section className="relative overflow-hidden bg-ink text-white">
-        <div className="hw-grid-dots absolute inset-0 opacity-40" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-32 -top-32 h-[380px] w-[380px] rounded-full bg-brand/30 blur-[120px]" aria-hidden="true" />
-        <motion.div
-          className="pointer-events-none absolute bottom-6 left-0 h-px w-1/2 bg-gradient-to-r from-transparent via-brand-2 to-transparent"
-          animate={{ x: ['-60%', '220%'] }}
-          transition={{ duration: 5, repeat: Infinity, ease: 'linear' }}
-          aria-hidden="true"
-        />
-        <div className="relative mx-auto max-w-[1320px] px-4 pb-10 pt-8 sm:px-6 sm:pt-10 md:px-8">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
+
+        {/* ============ Progress (not sticky) ============ */}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
           <Link
             to="/cars"
-            className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400 transition-colors hover:text-white"
+            className="-ml-1 inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-medium text-slate-600 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-300 dark:hover:text-white"
           >
-            <Icon name="arrowLeft" className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-            <span>{t('reservation.backToCars', 'Araç Listesine Dön')}</span>
+            <Icon name="arrowL" className="h-4 w-4" />
+            {t(`${T}.backToResults`)}
           </Link>
-          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <MonoTag index="HW">{t('reservationPage.secureCheckout')}</MonoTag>
-              <motion.h1
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, ease: EASE }}
-                className="mt-4 text-[clamp(2rem,5vw,3.6rem)] font-extrabold leading-[1] tracking-[-0.035em]"
-              >
-                {t('reservation.pageTitle')}
-                <span className="hw-gradient-text">.</span>
-              </motion.h1>
-            </div>
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
-              className="flex min-w-0 items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-1.5 pr-4 backdrop-blur"
-            >
-              <span className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10">
-                {carImg('h-full w-full object-contain')}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-bold">{carName}</span>
-                <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-brand-2">{categoryLabel}</span>
-              </span>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ Yapışkan ilerleme çubuğu ============ */}
-      <div className="sticky top-[52px] z-40 border-b border-white/10 bg-ink/90 text-white backdrop-blur-xl sm:top-[58px] tablet:top-[64px] lg:top-[76px]">
-        <div className="mx-auto max-w-[1320px] px-4 py-3 sm:px-6 md:px-8">
-          <div className="relative">
-            {/* Taban + animasyonlu ilerleme çizgisi */}
-            <div className="absolute left-3 right-3 top-3 h-px bg-white/10" aria-hidden="true" />
-            <motion.div
-              className="absolute left-3 top-3 h-px origin-left bg-gradient-to-r from-brand to-brand-2 shadow-[0_0_12px_rgb(var(--brand-2))]"
-              style={{ width: 'calc(100% - 1.5rem)' }}
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: activeStep / (steps.length - 1) }}
-              transition={{ duration: 0.7, ease: EASE }}
-              aria-hidden="true"
-            />
-            <ol className="relative m-0 flex list-none justify-between p-0">
-              {steps.map((label, i) => {
-                const done = i < activeStep
-                const current = i === activeStep
-                return (
-                  <li key={label} className="flex min-w-0 flex-col items-center">
-                    <button
-                      type="button"
-                      onClick={() => scrollToStep(i)}
-                      className="group flex cursor-pointer flex-col items-center gap-1.5 bg-transparent"
-                      aria-current={current ? 'step' : undefined}
-                    >
-                      <motion.span
-                        animate={{ scale: current ? 1.15 : 1 }}
-                        transition={{ type: 'spring', stiffness: 380, damping: 20 }}
-                        className={`relative flex h-6 w-6 items-center justify-center rounded-full border font-mono text-[10px] font-bold transition-colors duration-300 ${
-                          current
-                            ? 'border-brand-2 bg-brand text-white'
-                            : done
-                              ? 'border-brand bg-brand text-white'
-                              : 'border-white/20 bg-ink text-slate-400 group-hover:border-white/40'
-                        }`}
-                      >
-                        {current && <span className="absolute inset-0 animate-ping rounded-full border border-brand-2/60" />}
-                        {done ? <Icon name="check" className="h-3 w-3" strokeWidth={3} /> : `0${i + 1}`}
-                      </motion.span>
-                      <span className={`hidden font-mono text-[10px] uppercase tracking-[0.16em] transition-colors sm:block ${current ? 'text-white' : 'text-slate-500 group-hover:text-slate-300'}`}>
-                        {label}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ol>
-            <div className="mt-1.5 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400 sm:hidden">
-              {t('reservationPage.stepOf', { current: activeStep + 1, total: steps.length })} · <span className="text-white">{steps[activeStep]}</span>
-            </div>
-          </div>
-
-          {/* CDW yoksa: risk uyarısı (yapışkan) */}
-          <AnimatePresence initial={false}>
-            {!cdwOn && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.35, ease: EASE }}
-                className="overflow-hidden"
-              >
-                <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-red-400/40 bg-red-600/90 p-3 text-white sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15">
-                      <Icon name="alert" className="h-[18px] w-[18px]" strokeWidth={2.2} />
+          <nav aria-label={t(`${T}.progress.label`)}>
+            <ol className="hidden items-center gap-2 text-[13px] sm:flex">
+              {progress.map((s, i) => (
+                <li key={s.key} className="flex items-center gap-2">
+                  {i > 0 && <Chevron />}
+                  {s.done ? (
+                    <Link to={s.to} className="inline-flex items-center gap-1 rounded text-slate-500 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-400 dark:hover:text-white">
+                      <Icon name="check" className="h-3.5 w-3.5" strokeWidth={2.2} />
+                      {t(`${T}.progress.${s.key}`)}
+                    </Link>
+                  ) : (
+                    <span aria-current={s.current ? 'step' : undefined} className={s.current ? 'font-semibold text-ink dark:text-white' : 'text-slate-400 dark:text-slate-500'}>
+                      {t(`${T}.progress.${s.key}`)}
                     </span>
-                    <div className="min-w-0">
-                      <div className="text-sm font-extrabold leading-tight">
-                        {t('reservation.cdwMissingWarningTitle', "DİKKAT: Güvencesiz (CDW'siz) Standart Plan Seçildi!")}
-                      </div>
-                      <p className="m-0 mt-0.5 hidden text-xs leading-relaxed text-red-50 md:block">
-                        {t('reservation.cdwMissingWarningDesc', 'Aracı CDW güvencesi olmadan kiralıyorsunuz. Hasar, çizik veya kaza durumunda yüksek muafiyet bedeli, çekici masrafları ve depozito kesintisi tamamen sürücüye ait olacaktır.')}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedExtras(prev => ({ ...prev, cdw: true }))}
-                    className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-ink transition-colors hover:bg-brand-50 sm:w-auto"
-                  >
-                    <Icon name="shieldCheck" className="h-4 w-4 text-brand" strokeWidth={2.2} />
-                    <span>{t('reservation.upgradeToFullProtectionShort', 'Tam Korumaya Geç')}</span>
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <p className="text-[13px] text-slate-500 sm:hidden dark:text-slate-400">
+              {t(`${T}.progress.stepOf`, { current: 3, total: 4 })} · <span className="font-semibold text-ink dark:text-white">{t(`${T}.progress.details`)}</span>
+            </p>
+          </nav>
         </div>
-      </div>
 
-      {/* ============ İçerik ============ */}
-      <div className="mx-auto box-border max-w-[1320px] px-4 pt-8 sm:px-6 sm:pt-10 md:px-8">
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
+        <header className="mb-6 sm:mb-8">
+          <h1 className="text-[28px] font-semibold leading-8 tracking-tight text-ink dark:text-white">{t(`${T}.title`)}</h1>
+          <p className="mt-1.5 text-[15px] text-slate-500 dark:text-slate-400">{t(`${T}.subtitle`)}</p>
+        </header>
+
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+
+          {/* ============ Left: form ============ */}
           <div className="min-w-0">
 
-            {/* Hata mesajı */}
+            {/* Submit / availability error from the server */}
             <AnimatePresence>
               {error && (
                 <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="mb-6 flex items-start gap-3 rounded-[24px] border border-red-200 bg-red-50 p-4 sm:p-5 dark:border-red-900/50 dark:bg-red-950/40"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="overflow-hidden"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
-                    <Icon name="alert" className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="mb-1 font-semibold text-red-800 dark:text-red-300">{error.includes(t('reservation.carNoLongerAvailable')) ? (t('common.warning') || 'Warning') : (t('common.error') || 'Error')}</h3>
-                    <p className="m-0 whitespace-pre-line break-words text-sm text-red-600 dark:text-red-400">{error}</p>
+                  <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-500/20 dark:bg-red-500/10">
+                    <Icon name="info" className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-[15px] font-semibold text-red-800 dark:text-red-200">
+                        {error.includes(t('reservation.carNoLongerAvailable')) ? (t('common.warning') || 'Warning') : (t('common.error') || 'Error')}
+                      </h3>
+                      <p className="mt-0.5 whitespace-pre-line break-words text-sm text-red-700 dark:text-red-300">{error}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setError(null)}
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-red-500 transition-colors hover:bg-red-100 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:hover:bg-red-500/10"
+                      aria-label={t(`${T}.close`)}
+                    >
+                      <Icon name="x" className="h-4 w-4" />
+                    </button>
                   </div>
-                  <button onClick={() => setError(null)} className="cursor-pointer text-red-400 hover:text-red-600" aria-label="close">
-                    <Icon name="x" className="h-5 w-5" />
-                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            {/* Mobile: compact car row (full summary lives in the sheet) */}
+            <Card className="mb-6 flex items-center gap-4 p-4 lg:hidden">
+              <CarStage src={car.image || carImageFallback} alt={carName} onError={onCarImgError} className="h-16 w-24 shrink-0 rounded-xl" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-semibold tracking-tight text-ink dark:text-white">{carName}</p>
+                <p className="truncate text-[13px] text-slate-500 dark:text-slate-400">
+                  {hasDates
+                    ? `${prettyDate(formData.pickupDate, { day: 'numeric', month: 'short' })} – ${prettyDate(formData.dropoffDate, { day: 'numeric', month: 'short' })} · ${daysText(daysCount)}`
+                    : `${t('reservation.orSimilar')} · ${categoryLabel}`}
+                </p>
+              </div>
+            </Card>
 
-              {/* 01 — Araç */}
-              <Panel id="res-vehicle" index="01" eyebrow={t('reservation.carInformation')} title={carName}>
-                <div className="grid gap-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center">
-                  <div className="relative flex h-[150px] items-center justify-center overflow-hidden rounded-3xl bg-ink">
-                    <div className="hw-grid-dots absolute inset-0 opacity-40" aria-hidden="true" />
-                    <div className="absolute inset-x-6 bottom-5 h-6 rounded-[50%] bg-brand-2/30 blur-xl" aria-hidden="true" />
-                    <motion.div
-                      initial={{ x: -40, opacity: 0 }}
-                      whileInView={{ x: 0, opacity: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 1, ease: EASE }}
-                      className="relative flex h-full w-full items-center justify-center p-4"
-                    >
-                      {carImg('max-h-full max-w-full object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.5)]')}
-                    </motion.div>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-brand/20 bg-brand/[0.07] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-brand dark:text-brand-2">
-                        {categoryLabel}
-                      </span>
-                      <span className="text-xs text-slate-400">({t('reservation.orSimilar')})</span>
-                    </div>
-                    <div className="mt-4 grid grid-cols-2 gap-2">
-                      {[
-                        { icon: 'seat', text: `${seatsCount} ${t('reservation.seats')}` },
-                        { icon: 'gear', text: transmissionLabel },
-                        { icon: 'bolt', text: t('reservation.instantConfirmation', 'Anında Onay') },
-                        { icon: 'lock', text: t('reservation.secureReservation', 'Güvenli Rezervasyon') },
-                      ].map((f) => (
-                        <div key={f.icon} className="flex min-w-0 items-center gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
-                          <Icon name={f.icon} className="h-4 w-4 shrink-0 text-brand dark:text-brand-2" />
-                          <span className="truncate">{f.text}</span>
-                        </div>
+            <form id="reservation-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
+
+              {/* 1 — Protection */}
+              <Section id="res-protection" step={stepNo.protection} title={t(`${T}.protection.title`)} subtitle={t(`${T}.protection.subtitle`)}>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2" role="group" aria-label={t(`${T}.protection.title`)}>
+                  {/* Full protection (recommended) */}
+                  <SelectCard selected={cdwOn} onClick={chooseFullProtection} className="flex h-full flex-col p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
+                    <span className="flex items-start justify-between gap-3">
+                      <Badge tone="ink">{t(`${T}.protection.recommended`)}</Badge>
+                      <CheckDot checked={cdwOn} round />
+                    </span>
+                    <span className="mt-3 block text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t(`${T}.protection.fullName`)}</span>
+                    <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.protection.fullTagline`)}</span>
+                    <span className="mt-4 flex items-baseline gap-1">
+                      <span className="text-sm font-medium text-slate-500">+</span>
+                      <Price value={cdwPerDay} symbol={symbol} size="lg" />
+                      <span className="ml-0.5 text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.perDay`)}</span>
+                    </span>
+                    <span className="mt-0.5 block h-5 text-[13px] tabular-nums text-slate-500 dark:text-slate-400">
+                      {hasDates ? t(`${T}.protection.totalFor`, { amount: `${symbol}${fmtMoney(cdwPerDay * calculateDays())}`, count: daysCount }) : ''}
+                    </span>
+                    <span className="mt-4 block space-y-2.5 border-t border-slate-100 pt-4 dark:border-white/10">
+                      {protectionFeatures.map((f) => (
+                        <span key={f} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
+                          <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.2} title={t(`${T}.protection.included`)} />
+                          <span>{f}</span>
+                        </span>
                       ))}
-                    </div>
-                  </div>
-                </div>
-              </Panel>
+                    </span>
+                  </SelectCard>
 
-              {/* 02 — Sürücü */}
-              <Panel id="res-driver" index="02" eyebrow={steps[1]} title={t('reservation.personalInformation')}>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <FieldLabel>{t('reservation.firstName')}</FieldLabel>
+                  {/* Basic (no CDW) */}
+                  <SelectCard selected={!cdwOn} onClick={chooseBasicProtection} className="flex h-full flex-col p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
+                    <span className="flex items-start justify-between gap-3">
+                      <Badge tone="neutral">{t(`${T}.protection.basicBadge`)}</Badge>
+                      <CheckDot checked={!cdwOn} round />
+                    </span>
+                    <span className="mt-3 block text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t(`${T}.protection.basicName`)}</span>
+                    <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.protection.basicTagline`)}</span>
+                    <span className="mt-4 flex items-baseline gap-1">
+                      <span className="text-2xl font-semibold tracking-tight text-ink dark:text-white">{t(`${T}.protection.noExtraCost`)}</span>
+                    </span>
+                    <span className="mt-0.5 block h-5 text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.protection.basicDeposit`)}</span>
+                    <span className="mt-4 block space-y-2.5 border-t border-slate-100 pt-4 dark:border-white/10">
+                      {protectionFeatures.map((f) => (
+                        <span key={f} className="flex items-start gap-2.5 text-sm text-slate-400 dark:text-slate-500">
+                          <Icon name="x" className="mt-0.5 h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" strokeWidth={2.2} title={t(`${T}.protection.notIncluded`)} />
+                          <span>{f}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </SelectCard>
+                </div>
+
+                {/* Existing "no CDW" warning, as a calm callout */}
+                <AnimatePresence initial={false}>
+                  {!cdwOn && (
+                    <motion.div
+                      key="cdw-warning"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div role="status" className="mt-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-start dark:border-amber-500/20 dark:bg-amber-500/10">
+                        <Icon name="info" className="mt-0.5 hidden h-5 w-5 shrink-0 text-amber-600 sm:block dark:text-amber-300" />
+                        <div className="min-w-0 flex-1 text-sm">
+                          <p className="font-semibold text-amber-900 dark:text-amber-100">{t(`${T}.protection.warningTitle`)}</p>
+                          <p className="mt-0.5 text-amber-800 dark:text-amber-200/80">{t('reservation.cdwMissingWarningDesc')}</p>
+                        </div>
+                        <Button type="button" variant="secondary" size="sm" onClick={chooseFullProtection} className="shrink-0">
+                          <Icon name="shield" className="h-4 w-4" />
+                          {t(`${T}.protection.warningCta`)}
+                        </Button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Section>
+
+              {/* 2 — Extras */}
+              {otherExtras.length > 0 && (
+                <Section id="res-extras" step={stepNo.extras} title={t(`${T}.extras.title`)} subtitle={t(`${T}.extras.subtitle`)}>
+                  <ul className="-my-2 divide-y divide-slate-100 dark:divide-white/5">
+                    {otherExtras.map((extra) => {
+                      const on = !!selectedExtras[extra.key]
+                      return (
+                        <li key={extra.key}>
+                          <label className="-mx-2 flex cursor-pointer items-center gap-4 rounded-xl px-2 py-4 transition-colors hover:bg-slate-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand dark:hover:bg-white/[0.03]">
+                            <input
+                              type="checkbox"
+                              checked={!!selectedExtras[extra.key]}
+                              onChange={() => toggleExtra(extra.key)}
+                              className="sr-only"
+                            />
+                            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${on ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300'}`}>
+                              <Icon name={EXTRA_ICON[extra.key] || 'plus'} className="h-5 w-5" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[15px] font-medium text-ink dark:text-white">{extra.label}</span>
+                              <span className="mt-0.5 block text-[13px] leading-5 text-slate-500 dark:text-slate-400">{extra.description}</span>
+                            </span>
+                            <span className="shrink-0 text-right">
+                              <Price value={convertPriceSync(extra.pricePerDay * billedDays)} symbol={symbol} size="sm" className="block" />
+                              <span className="block text-xs tabular-nums text-slate-500 dark:text-slate-400">{symbol}{fmtMoney(convertPriceSync(extra.pricePerDay))} {t(`${T}.perDay`)}</span>
+                            </span>
+                            <CheckDot checked={on} />
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </Section>
+              )}
+
+              {/* 3 — Driver details */}
+              <Section id="res-driver" step={stepNo.driver} title={t(`${T}.driver.title`)} subtitle={t(`${T}.driver.subtitle`)}>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+                  <Field label={bareLabel(t('reservation.firstName'))} htmlFor="res-firstName" required error={fieldErrors.firstName}>
                     <input
+                      id="res-firstName"
                       type="text"
                       name="firstName"
+                      autoComplete="given-name"
                       value={formData.firstName}
                       onChange={handleChange}
-                      onInvalid={handleInvalid}
-                      onInput={(e) => e.target.setCustomValidity('')}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
                       required
+                      aria-invalid={fieldErrors.firstName ? true : undefined}
                       placeholder={t('reservation.placeholderFirstName')}
-                      className={inputCls}
+                      className={inputClass}
                     />
-                  </div>
-                  <div>
-                    <FieldLabel>{t('reservation.lastName')}</FieldLabel>
+                  </Field>
+                  <Field label={bareLabel(t('reservation.lastName'))} htmlFor="res-lastName" required error={fieldErrors.lastName}>
                     <input
+                      id="res-lastName"
                       type="text"
                       name="lastName"
+                      autoComplete="family-name"
                       value={formData.lastName}
                       onChange={handleChange}
-                      onInvalid={handleInvalid}
-                      onInput={(e) => e.target.setCustomValidity('')}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
                       required
+                      aria-invalid={fieldErrors.lastName ? true : undefined}
                       placeholder={t('reservation.placeholderLastName')}
-                      className={inputCls}
+                      className={inputClass}
                     />
-                  </div>
-                  <div>
-                    <FieldLabel>{t('reservation.email')}</FieldLabel>
+                  </Field>
+                  <Field label={bareLabel(t('reservation.email'))} htmlFor="res-email" required error={fieldErrors.email} hint={t(`${T}.driver.emailHint`)}>
                     <input
+                      id="res-email"
                       type="email"
                       name="email"
+                      autoComplete="email"
                       value={formData.email}
                       onChange={handleChange}
-                      onInvalid={handleInvalid}
-                      onInput={(e) => e.target.setCustomValidity('')}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
                       required
+                      aria-invalid={fieldErrors.email ? true : undefined}
                       placeholder={t('reservation.placeholderEmail')}
-                      className={inputCls}
+                      className={inputClass}
                     />
-                  </div>
-                  <div className="min-w-0">
-                    <FieldLabel>{t('reservation.phone')}</FieldLabel>
-                    <div className="rounded-2xl border border-slate-200 bg-white px-3 shadow-[0_1px_0_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15 dark:border-white/10 dark:bg-ink-700/60 [&_.PhoneInputCountry]:!mr-2 [&_input]:!min-w-0 [&_input]:!rounded-none [&_input]:!border-0 [&_input]:!bg-transparent [&_input]:!px-1 [&_input]:!py-3.5 [&_input]:!text-base [&_input]:!text-slate-900 [&_input]:!shadow-none [&_input]:!outline-none sm:[&_input]:!text-[15px] dark:[&_input]:!text-white">
+                  </Field>
+                  <Field label={bareLabel(t('reservation.phone'))} htmlFor="res-phone" required hint={t(`${T}.driver.phoneHint`)} className="min-w-0">
+                    <div className="flex items-center rounded-xl border border-slate-300 bg-white px-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10 dark:border-white/15 dark:bg-white/5 [&_.PhoneInput]:w-full [&_.PhoneInputCountry]:!mr-2.5 [&_input]:!min-w-0 [&_input]:!flex-1 [&_input]:!rounded-none [&_input]:!border-0 [&_input]:!bg-transparent [&_input]:!px-0 [&_input]:!py-2.5 [&_input]:!text-[15px] [&_input]:!text-ink [&_input]:!shadow-none [&_input]:!outline-none [&_input]:placeholder:!text-slate-400 dark:[&_input]:!text-white">
                       <PhoneInput
                         international
                         defaultCountry="TR"
                         value={formData.phone}
                         onChange={(val) => setFormData(prev => ({ ...prev, phone: val || '' }))}
                         name="phone"
+                        id="res-phone"
                         required
                         placeholder={t('reservation.placeholderPhone')}
                         className="custom-phone-input"
                       />
                     </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <FieldLabel>
-                      <span className="inline-flex items-center gap-1.5"><Icon name="plane" className="h-3.5 w-3.5" />{t('reservation.flightNumber')}</span>
-                    </FieldLabel>
+                  </Field>
+                  <Field label={bareLabel(t('reservation.age'))} htmlFor="res-age" required error={fieldErrors.age} hint={t(`${T}.driver.ageHint`)}>
                     <input
-                      type="text"
-                      name="flightNumber"
-                      value={formData.flightNumber}
-                      onChange={handleChange}
-                      placeholder={t('reservation.placeholderFlightNumber')}
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel>{t('reservation.age')}</FieldLabel>
-                    <input
+                      id="res-age"
                       type="number"
+                      inputMode="numeric"
                       name="age"
                       value={formData.age}
                       onChange={handleChange}
-                      onInvalid={handleInvalid}
-                      onInput={(e) => e.target.setCustomValidity('')}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
                       min="18"
                       required
+                      aria-invalid={fieldErrors.age ? true : undefined}
                       placeholder={t('reservation.placeholderAge')}
-                      className={inputCls}
+                      className={`${inputClass} tabular-nums`}
                     />
-                  </div>
-                  <div>
-                    <FieldLabel>{t('reservation.country')}</FieldLabel>
+                  </Field>
+                  <Field label={bareLabel(t('reservation.country'))} htmlFor="res-country" required error={fieldErrors.country} hint={t(`${T}.driver.countryHint`)}>
                     <input
+                      id="res-country"
                       type="text"
                       name="country"
+                      autoComplete="country-name"
                       value={formData.country}
                       onChange={handleChange}
-                      onInvalid={handleInvalid}
-                      onInput={(e) => e.target.setCustomValidity('')}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
                       required
+                      aria-invalid={fieldErrors.country ? true : undefined}
                       placeholder={t('reservation.placeholderCountry')}
-                      className={inputCls}
+                      className={inputClass}
                     />
-                  </div>
+                  </Field>
                 </div>
-              </Panel>
+              </Section>
 
-              {/* 03 — Yolculuk (tarih & lokasyon) */}
-              <Panel id="res-trip" index="03" eyebrow={steps[2]} title={t('reservation.dateAndLocation')}>
-                <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <FieldLabel>
-                      <span className="inline-flex items-center gap-1.5"><Icon name="calendar" className="h-3.5 w-3.5" />{t('reservation.pickupDate')}</span>
-                    </FieldLabel>
+              {/* 4 — Trip details */}
+              <Section id="res-trip" step={stepNo.trip} title={t(`${T}.trip.title`)} subtitle={t(`${T}.trip.subtitle`)}>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
+                  <Field label={bareLabel(t('reservation.pickupDate'))} htmlFor="res-pickupDate" required error={fieldErrors.pickupDate} hint={hasDates ? t(`${T}.trip.atTime`, { time: formatTime(formData.pickupTime) }) : undefined}>
                     <input
+                      id="res-pickupDate"
                       type="date"
                       name="pickupDate"
                       value={formData.pickupDate}
                       onChange={handleChange}
                       min={new Date().toISOString().split('T')[0]}
                       required
-                      onInvalid={handleInvalid}
-                      onInput={(e) => e.target.setCustomValidity('')}
-                      className={`${inputCls} font-mono`}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
+                      aria-invalid={fieldErrors.pickupDate ? true : undefined}
+                      className={dateInputCls}
                     />
-                  </div>
-                  <div>
-                    <FieldLabel>
-                      <span className="inline-flex items-center gap-1.5"><Icon name="calendar" className="h-3.5 w-3.5" />{t('reservation.dropoffDate')}</span>
-                    </FieldLabel>
+                  </Field>
+                  <Field label={bareLabel(t('reservation.dropoffDate'))} htmlFor="res-dropoffDate" required error={fieldErrors.dropoffDate} hint={hasDates ? t(`${T}.trip.atTime`, { time: formatTime(formData.dropoffTime) }) : undefined}>
                     <input
+                      id="res-dropoffDate"
                       type="date"
                       name="dropoffDate"
                       value={formData.dropoffDate}
                       onChange={handleChange}
                       min={formData.pickupDate || new Date().toISOString().split('T')[0]}
                       required
-                      onInvalid={handleInvalid}
-                      onInput={(e) => e.target.setCustomValidity('')}
-                      className={`${inputCls} font-mono`}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
+                      aria-invalid={fieldErrors.dropoffDate ? true : undefined}
+                      className={dateInputCls}
                     />
-                  </div>
+                  </Field>
                 </div>
 
-                {/* Canlı müsaitlik bildirimi */}
-                <AnimatePresence mode="wait" initial={false}>
-                  {availabilityChecking && (
-                    <motion.div
-                      key="checking"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      className="mt-4 flex items-center gap-3 rounded-2xl border border-brand/20 bg-brand/[0.06] p-3 text-xs font-medium text-brand dark:text-brand-2"
-                    >
-                      <span className="relative h-1 w-10 overflow-hidden rounded-full bg-brand/15">
-                        <motion.span
-                          className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-brand"
-                          animate={{ x: ['-100%', '200%'] }}
-                          transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
-                        />
-                      </span>
-                      <span>{t('reservation.checkingAvailability')}</span>
-                    </motion.div>
-                  )}
-                  {!availabilityChecking && availabilityError && (
-                    <motion.div
-                      key="avail-error"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/25 bg-red-500/10 p-3.5 text-xs font-bold text-red-600 dark:text-red-400"
-                    >
-                      <span className="flex min-w-0 items-start gap-2">
-                        <Icon name="alert" className="h-4 w-4 shrink-0" />
-                        <span>{cleanText(availabilityError)}</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/cars')}
-                        className="shrink-0 cursor-pointer rounded-full bg-brand px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-600"
+                {/* Live availability */}
+                <div aria-live="polite">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {availabilityChecking && (
+                      <motion.p
+                        key="checking"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="mt-4 flex items-center gap-2.5 text-[13px] text-slate-500 dark:text-slate-400"
                       >
-                        {t('reservation.changeCar')}
-                      </button>
-                    </motion.div>
-                  )}
-                  {!availabilityChecking && availabilitySuccess && !availabilityError && (
-                    <motion.div
-                      key="avail-ok"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      className="mt-4 flex items-center gap-2.5 rounded-2xl border border-brand-2/30 bg-brand-2/10 p-3 text-xs font-semibold text-brand-700 dark:text-brand-2"
-                    >
-                      <CheckMark on shape="round" />
-                      <span>{cleanText(availabilitySuccess)}</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* Aynı lokasyon anahtarı */}
-                <label className="mt-5 flex cursor-pointer select-none items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-                  <span className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    <Icon name="refresh" className="h-4 w-4 text-brand dark:text-brand-2" />
-                    {t('reservation.returnToSameLocation')}
-                  </span>
-                  <input
-                    type="checkbox"
-                    name="sameLocation"
-                    checked={formData.sameLocation}
-                    onChange={handleChange}
-                    className="peer sr-only"
-                  />
-                  <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 peer-focus-visible:ring-4 peer-focus-visible:ring-brand/25 ${formData.sameLocation ? 'bg-brand' : 'bg-slate-300 dark:bg-white/15'}`} aria-hidden="true">
-                    <motion.span
-                      className="absolute top-1 h-5 w-5 rounded-full bg-white shadow"
-                      initial={false}
-                      animate={{ left: formData.sameLocation ? 24 : 4 }}
-                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                    />
-                  </span>
-                </label>
-
-                {/* Lokasyon alanları — kesikli rota çizgisiyle */}
-                <div className="relative mt-5 pl-7">
-                  <div className="absolute bottom-6 left-[9px] top-6 w-px border-l-2 border-dashed border-brand/30 dark:border-brand-2/30" aria-hidden="true" />
-                  <div className="relative">
-                    <span className="absolute -left-7 top-9 flex h-5 w-5 items-center justify-center rounded-full border-2 border-brand bg-white dark:border-brand-2 dark:bg-ink-800" aria-hidden="true">
-                      <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-brand-2" />
-                    </span>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <FieldLabel>{t('reservation.pickupCity')}</FieldLabel>
-                        <input
-                          type="text"
-                          name="pickupLocation.city"
-                          value={formData.pickupLocation.city}
-                          onChange={handleChange}
-                          onInvalid={handleInvalid}
-                          onInput={(e) => e.target.setCustomValidity('')}
-                          required
-                          placeholder={t('reservation.placeholderPickupCity')}
-                          className={inputCls}
-                        />
-                      </div>
-                      <div>
-                        <FieldLabel>{t('reservation.pickupAddress')}</FieldLabel>
-                        <input
-                          type="text"
-                          name="pickupLocation.address"
-                          value={formData.pickupLocation.address}
-                          onChange={handleChange}
-                          onInvalid={handleInvalid}
-                          onInput={(e) => e.target.setCustomValidity('')}
-                          required
-                          placeholder={t('reservation.placeholderPickupAddress')}
-                          className={inputCls}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <AnimatePresence initial={false}>
-                    {!formData.sameLocation && (
+                        <Spinner className="h-3.5 w-3.5" />
+                        {t('reservation.checkingAvailability')}
+                      </motion.p>
+                    )}
+                    {!availabilityChecking && availabilityError && (
                       <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.45, ease: EASE }}
-                        className="overflow-hidden"
+                        key="avail-error"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="mt-4 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center dark:border-red-500/20 dark:bg-red-500/10"
                       >
-                        <div className="relative pt-5">
-                          <span className="absolute -left-7 top-14 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white dark:bg-brand-2" aria-hidden="true">
-                            <Icon name="pin" className="h-3 w-3" strokeWidth={2.4} />
-                          </span>
-                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                              <FieldLabel>{t('reservation.dropoffCity')}</FieldLabel>
-                              <input
-                                type="text"
-                                name="dropoffLocation.city"
-                                value={formData.dropoffLocation.city}
-                                onChange={handleChange}
-                                onInvalid={handleInvalid}
-                                onInput={(e) => e.target.setCustomValidity('')}
-                                required={!formData.sameLocation}
-                                placeholder={t('reservation.placeholderDropoffCity')}
-                                className={inputCls}
-                              />
-                            </div>
-                            <div>
-                              <FieldLabel>{t('reservation.dropoffAddress')}</FieldLabel>
-                              <input
-                                type="text"
-                                name="dropoffLocation.address"
-                                value={formData.dropoffLocation.address}
-                                onChange={handleChange}
-                                onInvalid={handleInvalid}
-                                onInput={(e) => e.target.setCustomValidity('')}
-                                required={!formData.sameLocation}
-                                placeholder={t('reservation.placeholderDropoffAddress')}
-                                className={inputCls}
-                              />
-                            </div>
-                          </div>
-                        </div>
+                        <span className="flex min-w-0 flex-1 items-start gap-2.5 text-sm text-red-800 dark:text-red-200">
+                          <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                          <span>{cleanText(availabilityError)}</span>
+                        </span>
+                        <Button type="button" variant="secondary" size="sm" onClick={() => navigate('/cars')} className="shrink-0">
+                          {t('reservation.changeCar')}
+                        </Button>
                       </motion.div>
+                    )}
+                    {!availabilityChecking && availabilitySuccess && !availabilityError && (
+                      <motion.p
+                        key="avail-ok"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="mt-4 flex items-center gap-2 text-[13px] font-medium text-emerald-700 dark:text-emerald-400"
+                      >
+                        <Icon name="check" className="h-4 w-4" strokeWidth={2.2} />
+                        {cleanText(availabilitySuccess)}
+                      </motion.p>
                     )}
                   </AnimatePresence>
                 </div>
-              </Panel>
 
-              {/* 04 — Ekstralar & güvence */}
-              <Panel id="res-extras" index="04" eyebrow={steps[3]} title={t('reservation.extrasAndAddons')}>
-                <div className="mb-4">
-                  <span className={`font-mono text-[11px] font-bold uppercase tracking-[0.2em] transition-colors ${cdwOn ? 'text-brand dark:text-brand-2' : 'text-red-600 dark:text-red-400'}`}>
-                    {t('reservation.protectionSelectionTitle', 'Güvence Paketi Seçimi')}
+                <div className="mt-6 grid grid-cols-1 gap-x-4 gap-y-5 border-t border-slate-100 pt-6 sm:grid-cols-2 dark:border-white/5">
+                  <Field label={bareLabel(t('reservation.pickupCity'))} htmlFor="res-pickupCity" required error={fieldErrors['pickupLocation.city']}>
+                    <input
+                      id="res-pickupCity"
+                      type="text"
+                      name="pickupLocation.city"
+                      value={formData.pickupLocation.city}
+                      onChange={handleChange}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
+                      required
+                      aria-invalid={fieldErrors['pickupLocation.city'] ? true : undefined}
+                      placeholder={t('reservation.placeholderPickupCity')}
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label={bareLabel(t('reservation.pickupAddress'))} htmlFor="res-pickupAddress" required error={fieldErrors['pickupLocation.address']}>
+                    <input
+                      id="res-pickupAddress"
+                      type="text"
+                      name="pickupLocation.address"
+                      value={formData.pickupLocation.address}
+                      onChange={handleChange}
+                      onInvalid={onFieldInvalid}
+                      onInput={onFieldInput}
+                      required
+                      aria-invalid={fieldErrors['pickupLocation.address'] ? true : undefined}
+                      placeholder={t('reservation.placeholderPickupAddress')}
+                      className={inputClass}
+                    />
+                  </Field>
+                </div>
+
+                {/* Same-location switch */}
+                <label className="mt-5 flex cursor-pointer select-none items-center justify-between gap-4 rounded-xl border border-slate-200 px-4 py-3.5 transition-colors hover:border-slate-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand dark:border-white/10 dark:hover:border-white/20">
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-medium text-ink dark:text-white">{t('reservation.returnToSameLocation')}</span>
+                    <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.trip.sameLocationHint`)}</span>
                   </span>
-                  <p className="m-0 mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    {t('reservation.protectionSelectionDesc', 'İhtiyacınıza uygun güvence seviyesini seçin. Sürpriz masraflardan korunmak için Tam Koruma önerilir.')}
-                  </p>
-                </div>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    name="sameLocation"
+                    checked={formData.sameLocation}
+                    onChange={handleChange}
+                    className="sr-only"
+                  />
+                  <span className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${formData.sameLocation ? 'bg-ink dark:bg-white' : 'bg-slate-300 dark:bg-white/20'}`} aria-hidden="true">
+                    <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_rgba(16,24,40,0.2)] transition-transform duration-200 dark:bg-ink ${formData.sameLocation ? 'translate-x-4' : 'translate-x-0'}`} />
+                  </span>
+                </label>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {/* Kart 1: Temel koruma (CDW'siz) */}
-                  <motion.div
-                    onClick={() => setSelectedExtras(prev => ({ ...prev, cdw: false }))}
-                    whileTap={{ scale: 0.985 }}
-                    className={`relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border-2 p-5 transition-colors duration-300 ${
-                      !cdwOn
-                        ? 'border-red-600 bg-red-50 dark:border-red-500 dark:bg-red-950/40'
-                        : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20'
-                    }`}
-                  >
-                    <div>
-                      <div className="mb-4 flex items-center justify-between gap-2">
-                        <span className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition-colors ${!cdwOn ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300'}`}>
-                          {t('reservation.standardPackage', 'Standart Paket')}
-                        </span>
-                        <CheckMark on={!cdwOn} tone="risk" shape="round" />
-                      </div>
-                      <h3 className="m-0 text-base font-extrabold tracking-[-0.02em] text-slate-900 dark:text-white">
-                        {t('reservation.basicProtectionTitle', 'Temel Koruma (CDW\'siz)')}
-                      </h3>
-                      <div className="mb-4 mt-1 flex items-baseline gap-1.5">
-                        <span className={`text-2xl font-extrabold tracking-[-0.03em] ${!cdwOn ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white'}`}>
-                          +0 {currencySymbol}
-                        </span>
-                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                          {t('reservation.includedInPrice', '(Fiyata Dahil)')}
-                        </span>
-                      </div>
-                      <ul className={`m-0 list-none space-y-2.5 border-t p-0 pt-4 text-xs leading-relaxed ${!cdwOn ? 'border-red-200 text-red-900/90 dark:border-red-900/50 dark:text-red-100/90' : 'border-slate-200 text-slate-600 dark:border-white/10 dark:text-slate-300'}`}>
-                        {[
-                          ['alert', t('reservation.highExcess', 'Yüksek Muafiyet:'), t('reservation.highExcessDesc', 'Hasar halinde araç grubuna göre yüksek tutarlı sorumluluk payı sürücüye aittir.')],
-                          ['alert', t('reservation.depositBlock', 'Depozito Blokesi:'), t('reservation.depositBlockDesc', 'Teslimatta kredi kartından güvence depozitosu çekilir/bloke edilir.')],
-                          ['x', t('reservation.noScratchProtection', 'Çizik & Kaporta Koruması Yok:'), t('reservation.noScratchProtectionDesc', 'Park sürtmeleri ve çizikler depozitodan kesilir.')],
-                          ['x', t('reservation.paidTowing', 'Ücretli Çekici:'), t('reservation.paidTowingDesc', 'Olası kaza anında yol yardım ve çekici masrafları sürücüye aittir.')],
-                        ].map(([ic, strong, desc]) => (
-                          <li key={strong} className="flex items-start gap-2">
-                            <Icon name={ic} className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${!cdwOn ? 'text-red-600 dark:text-red-400' : 'text-slate-400'}`} strokeWidth={2.4} />
-                            <span><strong>{strong}</strong> {desc}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="mt-5">
-                      <button
-                        type="button"
-                        className={`w-full rounded-full px-4 py-2.5 text-center text-xs font-bold transition-colors ${!cdwOn ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-200/70 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300'}`}
-                      >
-                        {!cdwOn ? cleanText(t('reservation.basicProtectionSelected', '✓ Temel Koruma Seçildi')) : t('reservation.chooseThisPackage', 'Bu Paketi Tercih Et')}
-                      </button>
-                    </div>
-                  </motion.div>
-
-                  {/* Kart 2: Tam koruma (CDW) — önerilen */}
-                  <motion.div
-                    onClick={() => setSelectedExtras(prev => ({ ...prev, cdw: true }))}
-                    whileTap={{ scale: 0.985 }}
-                    className={`relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border-2 p-5 transition-colors duration-300 ${
-                      cdwOn
-                        ? 'border-brand bg-ink text-white shadow-[0_30px_60px_-30px_rgb(var(--brand)/0.7)]'
-                        : 'border-brand/30 bg-white hover:border-brand dark:bg-ink-800'
-                    }`}
-                  >
-                    {cdwOn && (
-                      <>
-                        <div className="hw-grid-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
-                        <motion.div
-                          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand/40 blur-3xl"
-                          animate={{ opacity: [0.5, 0.9, 0.5] }}
-                          transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-                          aria-hidden="true"
-                        />
-                      </>
-                    )}
-                    <div className="relative">
-                      <div className="mb-4 flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand to-brand-2 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-white">
-                          <Icon name="shieldCheck" className="h-3.5 w-3.5" strokeWidth={2.2} />
-                          <span>{cleanText(t('reservation.recommendedProtection', 'ÖNERİLEN • %100 GÜVENCE'))}</span>
-                        </span>
-                        <CheckMark on={cdwOn} shape="round" />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className={`m-0 text-base font-extrabold tracking-[-0.02em] ${cdwOn ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
-                          {t('reservation.vipFullProtectionTitle', 'VIP Tam Koruma (CDW Kasko)')}
-                        </h3>
-                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${cdwOn ? 'border-brand-2/40 bg-brand-2/15 text-brand-2' : 'border-brand/25 bg-brand/10 text-brand'}`}>
-                          {t('reservation.zeroRisk', 'Sıfır Risk')}
-                        </span>
-                      </div>
-                      <div className="mb-4 mt-1 flex flex-wrap items-baseline gap-x-1.5">
-                        <span className={`text-2xl font-extrabold tracking-[-0.03em] ${cdwOn ? 'hw-gradient-text' : 'text-brand'}`}>
-                          +{currencySymbol}{convertPriceSync(6).toFixed(2)}
-                        </span>
-                        <span className={`text-xs font-medium ${cdwOn ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'}`}>
-                          {t('reservation.perDay', '/ gün')}
-                        </span>
-                        <span className="ml-1 font-mono text-[11px] font-bold text-slate-400">
-                          ({t('reservation.totalAmount', 'Toplam:')} +{currencySymbol}{(convertPriceSync(6) * calculateDays()).toFixed(2)})
-                        </span>
-                      </div>
-                      <ul className={`m-0 list-none space-y-2.5 border-t p-0 pt-4 text-xs leading-relaxed ${cdwOn ? 'border-white/10 text-slate-200' : 'border-slate-200 text-slate-700 dark:border-white/10 dark:text-slate-200'}`}>
-                        {[
-                          [t('reservation.zeroLiability', 'Excess Covered up to €1,500:'), t('reservation.zeroLiabilityDesc', 'If the vehicle is damaged during your rental, your excess is covered up to €1,500 per rental. Simply keep the damage report and the repair invoice, and submit them to us after your trip. No unexpected costs, no stress.')],
-                          [t('reservation.depositRefundGuarantee', 'Depozito İade Güvencesi:'), t('reservation.depositRefundGuaranteeDesc', 'Depozitonuz hasar gerekçesiyle kesilmez, güvence altındadır.')],
-                          [t('reservation.scratchGlassProtection', 'Çizik, Kaporta & Cam Koruması:'), t('reservation.scratchGlassProtectionDesc', 'Sürtmeler, göçükler ve küçük hasarlar %100 kapsanır.')],
-                          [t('reservation.freeRoadsideAssistance', '7/24 Ücretsiz Yol Yardım:'), t('reservation.freeRoadsideAssistanceDesc', 'Acil çekici, lastik ve ikame araç desteği ücretsiz sağlanır.')],
-                        ].map(([strong, desc]) => (
-                          <li key={strong} className="flex items-start gap-2">
-                            <Icon name="check" className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${cdwOn ? 'text-brand-2' : 'text-brand'}`} strokeWidth={3} />
-                            <span><strong>{strong}</strong> {desc}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="relative mt-5">
-                      <button
-                        type="button"
-                        className={`flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-center text-xs font-bold transition-colors ${cdwOn ? 'bg-brand text-white hover:bg-brand-600' : 'border-2 border-brand text-brand hover:bg-brand/10'}`}
-                      >
-                        <Icon name="shieldCheck" className="h-4 w-4" strokeWidth={2.2} />
-                        <span>{cdwOn ? t('reservation.fullProtectionSelected', 'Tam Koruma Seçildi (Önerilen)') : t('reservation.upgradeToFullProtection', 'Tam Korumaya Yükselt (+6 €/gün)')}</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                </div>
-
-                {/* Durum şeridi */}
-                <AnimatePresence mode="wait" initial={false}>
-                  {cdwOn ? (
+                <AnimatePresence initial={false}>
+                  {!formData.sameLocation && (
                     <motion.div
-                      key="cdw-banner-on"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.3 }}
-                      className="mt-4 flex items-start gap-3 rounded-2xl border border-brand/20 bg-brand/[0.06] p-4 dark:border-brand-2/20 dark:bg-brand-2/[0.06]"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className="overflow-hidden"
                     >
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
-                        <Icon name="shieldCheck" className="h-4 w-4" strokeWidth={2.2} />
-                      </span>
-                      <div className="text-xs leading-relaxed">
-                        <div className="mb-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
-                          {t('reservation.cdwActiveBannerTitle', 'Tam Güvence Aktif — Çerçeve & Riskler Sıfırlandı')}
-                        </div>
-                        <div className="text-slate-600 dark:text-slate-300">
-                          {t('reservation.cdwActiveBannerDesc', 'VIP Tam Koruma (CDW Kasko) seçili! Kaza, çizik, cam hasarı ve yol yardım masraflarına karşı %100 güvence altındasınız; depozitonuz tam koruma altında.')}
-                        </div>
+                      <div className="grid grid-cols-1 gap-x-4 gap-y-5 pt-5 sm:grid-cols-2">
+                        <Field label={bareLabel(t('reservation.dropoffCity'))} htmlFor="res-dropoffCity" required error={fieldErrors['dropoffLocation.city']}>
+                          <input
+                            id="res-dropoffCity"
+                            type="text"
+                            name="dropoffLocation.city"
+                            value={formData.dropoffLocation.city}
+                            onChange={handleChange}
+                            onInvalid={onFieldInvalid}
+                            onInput={onFieldInput}
+                            required={!formData.sameLocation}
+                            aria-invalid={fieldErrors['dropoffLocation.city'] ? true : undefined}
+                            placeholder={t('reservation.placeholderDropoffCity')}
+                            className={inputClass}
+                          />
+                        </Field>
+                        <Field label={bareLabel(t('reservation.dropoffAddress'))} htmlFor="res-dropoffAddress" required error={fieldErrors['dropoffLocation.address']}>
+                          <input
+                            id="res-dropoffAddress"
+                            type="text"
+                            name="dropoffLocation.address"
+                            value={formData.dropoffLocation.address}
+                            onChange={handleChange}
+                            onInvalid={onFieldInvalid}
+                            onInput={onFieldInput}
+                            required={!formData.sameLocation}
+                            aria-invalid={fieldErrors['dropoffLocation.address'] ? true : undefined}
+                            placeholder={t('reservation.placeholderDropoffAddress')}
+                            className={inputClass}
+                          />
+                        </Field>
                       </div>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="cdw-banner-off"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.3 }}
-                      className="mt-4 flex flex-col items-start justify-between gap-3 rounded-2xl bg-red-600 p-4 text-white sm:flex-row sm:items-center"
-                    >
-                      <div className="flex items-start gap-3 text-xs leading-relaxed">
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20">
-                          <Icon name="alert" className="h-4 w-4" strokeWidth={2.2} />
-                        </span>
-                        <div>
-                          <div className="mb-0.5 text-sm font-extrabold">
-                            {t('reservation.cdwMissingWarningTitle', "DİKKAT: Güvencesiz (CDW'siz) Standart Plan Seçildi!")}
-                          </div>
-                          <div className="text-red-50">
-                            {t('reservation.cdwMissingWarningDesc', 'Aracı CDW güvencesi olmadan kiralıyorsunuz. Hasar, çizik veya kaza durumunda yüksek muafiyet bedeli, çekici masrafları ve depozito kesintisi tamamen sürücüye ait olacaktır.')}
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedExtras(prev => ({ ...prev, cdw: true }))}
-                        className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-extrabold text-ink transition-colors hover:bg-brand-50 sm:w-auto"
-                      >
-                        <Icon name="shieldCheck" className="h-4 w-4 text-brand" strokeWidth={2.2} />
-                        {t('reservation.upgradeToFullProtectionShort', 'Tam Korumaya Geç')}
-                      </button>
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                {/* Diğer ek hizmetler — seçilebilir kartlar */}
-                {otherExtras.length > 0 && (
-                  <div className="mt-7">
-                    <div className="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">
-                      {t('reservation.otherExtrasTitle', 'Diğer Ek Hizmetler')}
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {otherExtras.map((extra) => {
-                        const on = !!selectedExtras[extra.key]
-                        return (
-                          <motion.label
-                            key={extra.key}
-                            whileTap={{ scale: 0.98 }}
-                            className={`relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-3xl border-2 p-4 transition-colors duration-300 ${
-                              on
-                                ? 'border-brand bg-brand/[0.05] dark:bg-brand/10'
-                                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20'
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={!!selectedExtras[extra.key]}
-                              onChange={() => toggleExtra(extra.key)}
-                              className="peer sr-only"
-                            />
-                            <motion.span
-                              className="pointer-events-none absolute inset-0 origin-left bg-gradient-to-r from-brand/[0.08] to-brand-2/[0.06]"
-                              initial={false}
-                              animate={{ scaleX: on ? 1 : 0, opacity: on ? 1 : 0 }}
-                              transition={{ duration: 0.5, ease: EASE }}
-                              aria-hidden="true"
-                            />
-                            <div className="relative flex items-start justify-between gap-3">
-                              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors duration-300 ${on ? 'bg-brand text-white' : 'bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-300'}`}>
-                                <Icon name={EXTRA_ICON[extra.key] || 'info'} className="h-5 w-5" />
-                              </span>
-                              <span className="rounded-lg peer-focus-visible:ring-4 peer-focus-visible:ring-brand/25">
-                                <CheckMark on={on} />
-                              </span>
-                            </div>
-                            <div className="relative min-w-0">
-                              <span className="block text-sm font-bold text-slate-900 dark:text-white">{extra.label}</span>
-                              <span className="mt-0.5 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">{extra.description}</span>
-                            </div>
-                            <div className="relative mt-auto flex items-baseline gap-1 border-t border-dashed border-slate-200 pt-3 dark:border-white/10">
-                              <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">+{currencySymbol} {convertPriceSync(extra.pricePerDay).toFixed(2)}</span>
-                              <span className="text-xs text-slate-400">/ {t('reservation.day')}</span>
-                            </div>
-                          </motion.label>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-              </Panel>
+                <div className="mt-6 border-t border-slate-100 pt-6 dark:border-white/5">
+                  <Field
+                    label={<span className="inline-flex items-center gap-1.5">{t('reservation.flightNumber')} <span className="font-normal text-slate-400">{t(`${T}.optional`)}</span></span>}
+                    htmlFor="res-flightNumber"
+                    hint={t(`${T}.trip.flightHint`)}
+                    className="sm:max-w-[calc(50%-0.5rem)]"
+                  >
+                    <input
+                      id="res-flightNumber"
+                      type="text"
+                      name="flightNumber"
+                      value={formData.flightNumber}
+                      onChange={handleChange}
+                      placeholder={t('reservation.placeholderFlightNumber')}
+                      className={`${inputClass} uppercase placeholder:normal-case`}
+                    />
+                  </Field>
+                </div>
+              </Section>
 
-              {/* 05 — Ödeme seçeneği */}
-              <Panel id="res-payment" index="05" eyebrow={steps[4]} title={t('reservation.paymentOption')}>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {/* 5 — Payment option + coupon */}
+              <Section id="res-payment" step={stepNo.payment} title={t('reservation.paymentOption')} subtitle={t(`${T}.payment.subtitle`)}>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t('reservation.paymentOption')}>
                   {[
-                    { value: 'payPart', title: t('reservation.payPart'), desc: t('reservation.payPartDesc'), amount: convertPriceSync(calculatePayPartAmountEUR()) },
-                    { value: 'payFull', title: t('reservation.payFull'), desc: t('reservation.payFullDesc'), amount: calculateTotalPrice() },
+                    { value: 'payPart', title: t('reservation.payPart'), desc: t('reservation.payPartDesc'), amount: payPartAmount, note: t(`${T}.payment.restAtPickup`, { amount: `${symbol}${fmtMoney(payPartRest)}` }) },
+                    { value: 'payFull', title: t('reservation.payFull'), desc: t('reservation.payFullDesc'), amount: calculateTotalPrice(), note: t(`${T}.payment.nothingAtPickup`) },
                   ].map((opt) => {
                     const on = formData.paymentType === opt.value
                     return (
-                      <label
+                      <RadioCard
                         key={opt.value}
-                        className={`relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-3xl border-2 p-5 transition-colors duration-300 ${
-                          on
-                            ? 'border-brand bg-ink text-white'
-                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20'
-                        }`}
+                        name="paymentType"
+                        value={opt.value}
+                        checked={formData.paymentType === opt.value}
+                        onChange={handleChange}
+                        className="p-5"
                       >
-                        <input
-                          type="radio"
-                          name="paymentType"
-                          value={opt.value}
-                          checked={formData.paymentType === opt.value}
-                          onChange={handleChange}
-                          className="peer sr-only"
-                        />
-                        {on && <div className="hw-grid-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />}
-                        <div className="relative flex items-center justify-between gap-2">
-                          <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${on ? 'bg-brand text-white' : 'bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-300'}`}>
-                            <Icon name="card" className="h-[18px] w-[18px]" />
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="min-w-0">
+                            <span className="block text-[15px] font-semibold text-ink dark:text-white">{opt.title}</span>
+                            <span className="mt-0.5 block text-[13px] leading-5 text-slate-500 dark:text-slate-400">{opt.desc}</span>
                           </span>
-                          <span className="rounded-full peer-focus-visible:ring-4 peer-focus-visible:ring-brand/25">
-                            <CheckMark on={on} shape="round" />
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <span className={`block text-base font-bold ${on ? 'text-white' : 'text-slate-900 dark:text-white'}`}>{opt.title}</span>
-                          <span className={`mt-1 block text-xs leading-snug ${on ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'}`}>{opt.desc}</span>
-                        </div>
-                        <div className={`relative mt-auto text-2xl font-extrabold tracking-[-0.03em] ${on ? 'hw-gradient-text' : 'text-slate-900 dark:text-white'}`}>
-                          {currencySymbol} <AnimatedNumber value={opt.amount} />
-                        </div>
-                      </label>
+                          <CheckDot checked={on} round />
+                        </span>
+                        <span className="mt-4 block text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.payment.today`)}</span>
+                        <Price value={opt.amount} symbol={symbol} size="lg" className="mt-0.5 block" />
+                        <span className="mt-1 block text-[13px] tabular-nums text-slate-500 dark:text-slate-400">{opt.note}</span>
+                      </RadioCard>
                     )
                   })}
                 </div>
 
-                {!cdwOn && (
-                  <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-2xl bg-red-600 p-3.5 text-white sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-2.5 text-xs font-extrabold">
-                      <Icon name="alert" className="h-4 w-4 shrink-0" strokeWidth={2.2} />
-                      <span>{t('reservation.cdwMissingWarningTitle', "DİKKAT: Güvencesiz (CDW'siz) Standart Plan Seçildi!")}</span>
+                {/* Coupon */}
+                <div className="mt-5 border-t border-slate-100 pt-5 dark:border-white/5">
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 ring-1 ring-inset ring-emerald-600/15 dark:bg-emerald-500/10">
+                      <span className="flex min-w-0 items-center gap-2 text-sm text-emerald-800 dark:text-emerald-200">
+                        <Icon name="tag" className="h-4 w-4 shrink-0" />
+                        <span className="font-semibold">{appliedCoupon.code}</span>
+                        <span className="truncate">· {t('reservation.couponAppliedDiscount', { symbol: currencySymbol, amount: appliedCoupon.discountAmount.toFixed(2) })}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="shrink-0 rounded text-sm font-medium text-slate-600 underline-offset-2 hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-300 dark:hover:text-white"
+                      >
+                        {t('reservation.couponRemove')}
+                      </button>
                     </div>
+                  ) : !couponOpen ? (
                     <button
                       type="button"
-                      onClick={() => setSelectedExtras(prev => ({ ...prev, cdw: true }))}
-                      className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-ink transition-colors hover:bg-brand-50 sm:w-auto"
+                      onClick={() => setCouponOpen(true)}
+                      aria-expanded="false"
+                      className="inline-flex items-center gap-2 rounded text-sm font-medium text-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-white"
                     >
-                      <Icon name="shieldCheck" className="h-4 w-4 text-brand" strokeWidth={2.2} />
-                      {t('reservation.upgradeToFullProtectionShort', 'Tam Korumaya Geç')}
+                      <Icon name="tag" className="h-4 w-4 text-slate-400" />
+                      {t(`${T}.payment.haveCoupon`)}
                     </button>
+                  ) : (
+                    <div>
+                      <label htmlFor="res-coupon" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">{t('reservation.couponTitle')}</label>
+                      <div className="flex gap-2 sm:max-w-md">
+                        <input
+                          id="res-coupon"
+                          type="text"
+                          autoComplete="off"
+                          placeholder={t('reservation.couponPlaceholder')}
+                          value={couponCodeInput}
+                          onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
+                          onKeyDown={(e) => {
+                            // Enter applies the coupon instead of submitting the booking form
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              if (!couponLoading && couponCodeInput.trim()) handleApplyCoupon()
+                            }
+                          }}
+                          aria-invalid={couponMessage?.type === 'error' ? true : undefined}
+                          aria-describedby={couponMessage ? 'res-coupon-msg' : undefined}
+                          className={`${inputClass} min-w-0 flex-1 uppercase tracking-wide placeholder:normal-case placeholder:tracking-normal`}
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={handleApplyCoupon}
+                          disabled={couponLoading || !couponCodeInput.trim()}
+                          className="min-w-[88px] shrink-0"
+                        >
+                          {couponLoading ? <Spinner /> : t('reservation.couponApply')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  <div aria-live="polite">
+                    {couponMessage && couponMessage.type === 'error' && (
+                      <p id="res-coupon-msg" className="mt-1.5 flex items-center gap-1 text-[13px] text-red-600 dark:text-red-400">
+                        <Icon name="info" className="h-3.5 w-3.5" />
+                        {couponMessage.text}
+                      </p>
+                    )}
                   </div>
-                )}
+                </div>
+              </Section>
 
-                {/* Gönder */}
-                <motion.button
-                  type="submit"
-                  whileTap={{ scale: 0.98 }}
-                  className="group relative mt-6 flex w-full cursor-pointer items-center justify-center gap-3 overflow-hidden rounded-full bg-brand px-8 py-4 text-base font-bold text-white shadow-[0_20px_40px_-20px_rgb(var(--brand))] transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50 sm:text-lg"
-                  disabled={submitting || availabilityChecking || !!availabilityError || !formData.pickupDate || !formData.dropoffDate}
-                >
-                  <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 skew-x-[-20deg] bg-white/20 transition-transform duration-700 group-hover:translate-x-[420%]" aria-hidden="true" />
+              {/* Consent + CTA */}
+              <div className="pt-1">
+                <p className="text-[13px] leading-5 text-slate-500 dark:text-slate-400">
+                  {t(`${T}.consent.prefix`)}
+                  <Link to="/terms" className={linkCls}>{t(`${T}.consent.terms`)}</Link>
+                  {t(`${T}.consent.sep`)}
+                  <Link to="/pre-sale-agreement" className={linkCls}>{t(`${T}.consent.preSale`)}</Link>
+                  {t(`${T}.consent.and`)}
+                  <Link to="/privacy" className={linkCls}>{t(`${T}.consent.privacy`)}</Link>
+                  {t(`${T}.consent.suffix`)}
+                </p>
+
+                <Button type="submit" size="lg" className="mt-4 h-14 w-full text-base" disabled={submitDisabled}>
                   {submitting ? (
                     <>
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                      <span>{t('reservation.processingReservation')}</span>
+                      <Spinner />
+                      {t('reservation.processingReservation')}
                     </>
                   ) : (
                     <>
-                      <Icon name="lock" className="h-5 w-5" />
-                      <span>{t('reservation.confirmReservation')}</span>
-                      <Icon name="arrowRight" className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                      <span>{t(`${T}.cta`)}</span>
+                      {hasDates && (
+                        <span className="tabular-nums">
+                          <span className="mx-1 opacity-60">·</span>
+                          {symbol}<AnimatedNumber value={payNow} format={fmtMoney} />
+                        </span>
+                      )}
                     </>
                   )}
-                </motion.button>
-              </Panel>
+                </Button>
+
+                {!submitting && (!hasDates || availabilityError) && (
+                  <p className="mt-2 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                    {!hasDates ? t(`${T}.ctaNeedDates`) : t(`${T}.ctaUnavailable`)}
+                  </p>
+                )}
+
+                <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] text-slate-500 dark:text-slate-400">
+                  <Icon name="lock" className="h-3.5 w-3.5" />
+                  {t(`${T}.secure`)}
+                </p>
+              </div>
             </form>
-          </div>
 
-          {/* ============ Sağ: boarding pass özeti (masaüstü) ============ */}
-          <aside className="hidden h-fit flex-col gap-5 lg:sticky lg:top-[164px] lg:flex">
-            <motion.div
-              initial={{ opacity: 0, y: 30, rotate: 1.5 }}
-              animate={{ opacity: 1, y: 0, rotate: 0 }}
-              transition={{ duration: 1, ease: EASE, delay: 0.2 }}
-              className={`relative overflow-hidden rounded-[28px] border bg-ink text-white shadow-[0_40px_80px_-40px_rgba(7,11,23,0.8)] transition-colors duration-300 ${cdwOn ? 'border-white/10' : 'border-red-500/70'}`}
-            >
-              {/* Üst şerit */}
-              <div className="flex items-center justify-between border-b border-white/10 px-6 py-3.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">HW Rental · {t('reservationPage.boardingPass')}</span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-brand-2">{t('reservation.reservationSummary')}</span>
-              </div>
-              {/* Araç sahnesi */}
-              <div className="relative flex h-40 items-center justify-center overflow-hidden">
-                <div className="hw-grid-dots absolute inset-0 opacity-40" aria-hidden="true" />
-                <div className="absolute inset-x-10 bottom-6 h-8 rounded-[50%] bg-brand/40 blur-2xl" aria-hidden="true" />
-                <motion.div
-                  className="absolute bottom-8 left-0 h-px w-1/3 bg-gradient-to-r from-transparent via-brand-2 to-transparent"
-                  animate={{ x: ['-100%', '400%'] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-                  aria-hidden="true"
-                />
-                <motion.div
-                  animate={{ y: [0, -4, 0] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative flex h-full w-full items-center justify-center px-8 py-5"
-                >
-                  {carImg('max-h-full max-w-full object-contain drop-shadow-[0_20px_25px_rgba(0,0,0,0.6)]')}
-                </motion.div>
-              </div>
-              <div className="px-6">
-                <div className="truncate text-lg font-extrabold tracking-[-0.02em]">{carName}</div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{categoryLabel} · {transmissionLabel} · {seatsCount} {t('reservation.seats')}</div>
-              </div>
-              {renderSummary({ perforated: true })}
-            </motion.div>
-
-            {/* Önemli bilgiler */}
-            <div className="rounded-[28px] border border-slate-200/80 bg-white p-5 text-xs dark:border-white/10 dark:bg-ink-800/70">
-              <h4 className="mb-3 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-                <Icon name="info" className="h-4 w-4 text-brand dark:text-brand-2" />
-                <span>{t('reservation.importantInformation')}</span>
-              </h4>
-              <ul className="m-0 list-none space-y-2.5 p-0 text-slate-600 dark:text-slate-400">
-                {[t('reservation.info1'), t('reservation.info2'), t('reservation.info3'), t('reservation.info4')].map((txt, i) => (
-                  <li key={i} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 font-mono text-[10px] font-bold text-brand dark:text-brand-2">0{i + 1}</span>
+            {/* Good to know */}
+            <div className="mt-10 border-t border-slate-200/80 pt-6 dark:border-white/10">
+              <h2 className="text-sm font-semibold text-ink dark:text-white">{t(`${T}.goodToKnow`)}</h2>
+              <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                {[
+                  ['calendar', t('reservation.info1'), true],
+                  ['card', t('reservation.info2')],
+                  ['shield', t('reservation.info3')],
+                  ['mail', t('reservation.info4')],
+                ].map(([icon, txt, positive]) => (
+                  <li key={icon} className="flex items-start gap-2.5 text-[13px] leading-5 text-slate-600 dark:text-slate-400">
+                    <Icon name={icon} className={`mt-0.5 h-4 w-4 shrink-0 ${positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`} />
                     <span>{txt}</span>
                   </li>
                 ))}
               </ul>
             </div>
-          </aside>
-
-          {/* Önemli bilgiler (mobil) */}
-          <div className="rounded-[28px] border border-slate-200/80 bg-white p-5 text-xs lg:hidden dark:border-white/10 dark:bg-ink-800/70">
-            <h4 className="mb-3 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-              <Icon name="info" className="h-4 w-4 text-brand dark:text-brand-2" />
-              <span>{t('reservation.importantInformation')}</span>
-            </h4>
-            <ul className="m-0 list-none space-y-2.5 p-0 text-slate-600 dark:text-slate-400">
-              {[t('reservation.info1'), t('reservation.info2'), t('reservation.info3'), t('reservation.info4')].map((txt, i) => (
-                <li key={i} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 font-mono text-[10px] font-bold text-brand dark:text-brand-2">0{i + 1}</span>
-                  <span>{txt}</span>
-                </li>
-              ))}
-            </ul>
           </div>
+
+          {/* ============ Right: summary (desktop) ============ */}
+          <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label={t(`${T}.summary.title`)}>
+            <Card className="overflow-hidden">
+              <h2 className="sr-only">{t(`${T}.summary.title`)}</h2>
+              {renderSummary()}
+            </Card>
+            {renderHelp()}
+          </aside>
         </div>
       </div>
 
-      {/* ============ Mobil: açılır özet çubuğu ============ */}
-      <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <AnimatePresence>
-          {summaryOpen && (
-            <motion.div
-              key="summary-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSummaryOpen(false)}
-              className="fixed inset-0 -z-10 bg-ink/60 backdrop-blur-sm"
-              aria-hidden="true"
-            />
-          )}
-        </AnimatePresence>
-        <div className={`mx-auto max-w-2xl overflow-hidden rounded-t-[28px] border border-b-0 bg-ink text-white shadow-[0_-20px_50px_-20px_rgba(7,11,23,0.7)] ${cdwOn ? 'border-white/10' : 'border-red-500/70'}`}>
-          <AnimatePresence initial={false}>
-            {summaryOpen && (
-              <motion.div
-                key="summary-body"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.45, ease: EASE }}
-                className="overflow-hidden"
-              >
-                <div className="max-h-[62vh] overflow-y-auto overscroll-contain pb-2">
-                  <div className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
-                    <span className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10">
-                      {carImg('h-full w-full object-contain')}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-bold">{carName}</div>
-                      <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{t('reservationPage.boardingPass')}</div>
-                    </div>
-                  </div>
-                  {renderSummary({ perforated: false })}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      {/* ============ Mobile: bottom bar ============ */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-white/10 dark:bg-ink-900/95">
+        <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
-            onClick={() => setSummaryOpen(v => !v)}
+            onClick={() => setSummaryOpen(true)}
+            aria-haspopup="dialog"
             aria-expanded={summaryOpen}
-            className="flex w-full cursor-pointer items-center justify-between gap-3 bg-transparent px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] text-left"
+            className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <span className="min-w-0">
-              <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                {hasDates ? t('reservation.toPayNow') : t('reservation.reservationSummary')}
-              </span>
-              <span className="block truncate text-xl font-extrabold tracking-[-0.03em]">
-                {hasDates ? (<>{currencySymbol} <AnimatedNumber value={calculateAmountToPayNow()} /></>) : '—'}
-              </span>
+            <span className="block text-xs text-slate-500 dark:text-slate-400">{t(`${T}.summary.total`)}</span>
+            <span className="block text-lg font-semibold leading-6 tracking-tight text-ink dark:text-white">
+              {hasDates ? (<>{symbol}<AnimatedNumber value={totalPrice} format={fmtMoney} /></>) : '—'}
             </span>
-            <span className="flex shrink-0 items-center gap-2 rounded-full border border-white/15 px-3.5 py-2 text-xs font-bold">
-              {summaryOpen ? t('reservationPage.hideSummary') : t('reservationPage.showSummary')}
-              <motion.span animate={{ rotate: summaryOpen ? 180 : 0 }} transition={{ duration: 0.3 }} className="flex">
-                <Icon name="chevronUp" className="h-4 w-4" strokeWidth={2.2} />
-              </motion.span>
-            </span>
+            <span className="block text-xs font-medium text-ink underline underline-offset-2 dark:text-white">{t(`${T}.summary.view`)}</span>
           </button>
+          <Button type="submit" form="reservation-form" disabled={submitDisabled} className="shrink-0">
+            {submitting ? <Spinner /> : (
+              <>
+                {t(`${T}.ctaShort`)}
+                <Icon name="arrowR" className="h-4 w-4" />
+              </>
+            )}
+          </Button>
         </div>
       </div>
 
-      {/* ============ Ödeme modalı ============ */}
+      {/* ============ Mobile: summary sheet ============ */}
+      <AnimatePresence>
+        {summaryOpen && (
+          <motion.div
+            key="summary-sheet"
+            className="fixed inset-0 z-[60] lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t(`${T}.summary.title`)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <div className="absolute inset-0 bg-ink/40" onClick={() => setSummaryOpen(false)} aria-hidden="true" />
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+              className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] dark:bg-ink-900"
+            >
+              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4 dark:border-white/5 dark:bg-ink-900">
+                <h2 className="text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t(`${T}.summary.title`)}</h2>
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpen(false)}
+                  className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:hover:bg-white/10 dark:hover:text-white"
+                  aria-label={t(`${T}.close`)}
+                >
+                  <Icon name="x" className="h-5 w-5" />
+                </button>
+              </div>
+              {renderSummary()}
+              <div className="border-t border-slate-100 dark:border-white/5">{renderHelp()}</div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ============ Payment modal ============ */}
       <AnimatePresence>
         {showPayment && (
           <motion.div
@@ -2726,7 +2409,8 @@ function Reservation() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[10050] flex items-center justify-center bg-ink/85 p-2.5 backdrop-blur-md sm:p-5"
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[10050] flex items-center justify-center overflow-y-auto bg-ink/60 p-2.5 backdrop-blur-sm sm:p-5"
             onClick={(e) => {
               if (e.target === e.currentTarget) {
                 setShowPayment(false);
@@ -2734,10 +2418,10 @@ function Reservation() {
             }}
           >
             <motion.div
-              initial={{ opacity: 0, y: 40, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 20, scale: 0.98 }}
-              transition={{ duration: 0.5, ease: EASE }}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
               className="relative my-auto w-full max-w-[520px]"
             >
               <QNBPaymentForm

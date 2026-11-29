@@ -15,13 +15,13 @@ const LOCATIONS = [
 
 // image_path: FE public/images/mock-cars/ altındaki dosya adları (TUREV_IMAGE_BASE_URL ile birleşir)
 const GROUPS = [
-  { group_id: '1', group_name: 'Ekonomik', brand: 'FIAT', type: 'EGEA', image_path: 'economy.webp', sipp: 'CDMR', fuel: 'Benzin', transmission: 'Manuel', chairs: '5', big_bags: '1', small_bags: '2', daily: 28, provision: '1500' },
-  { group_id: '2', group_name: 'Ekonomik', brand: 'RENAULT', type: 'CLIO', image_path: 'compact.webp', sipp: 'EDAR', fuel: 'Benzin', transmission: 'Otomatik', chairs: '5', big_bags: '1', small_bags: '2', daily: 34, provision: '1500' },
-  { group_id: '3', group_name: 'Orta', brand: 'TOYOTA', type: 'COROLLA', image_path: 'sedan.webp', sipp: 'IDAR', fuel: 'Hibrit', transmission: 'Otomatik', chairs: '5', big_bags: '2', small_bags: '2', daily: 45, provision: '2000' },
-  { group_id: '4', group_name: 'SUV', brand: 'DACIA', type: 'DUSTER', image_path: 'suv.webp', sipp: 'IFMR', fuel: 'Dizel', transmission: 'Manuel', chairs: '5', big_bags: '3', small_bags: '2', daily: 48, provision: '2400' },
-  { group_id: '5', group_name: 'SUV', brand: 'PEUGEOT', type: '3008', image_path: 'suv.webp', sipp: 'SFAR', fuel: 'Dizel', transmission: 'Otomatik', chairs: '5', big_bags: '3', small_bags: '3', daily: 62, provision: '3000' },
-  { group_id: '6', group_name: 'Premium', brand: 'BMW', type: '520i', image_path: 'premium.webp', sipp: 'PDAR', fuel: 'Benzin', transmission: 'Otomatik', chairs: '5', big_bags: '3', small_bags: '2', daily: 110, provision: '5000' },
-  { group_id: '7', group_name: 'Minivan', brand: 'FORD', type: 'TOURNEO', image_path: 'van.webp', sipp: 'KMMV', fuel: 'Dizel', transmission: 'Manuel', chairs: '9', big_bags: '4', small_bags: '4', daily: 85, provision: '3500' }
+  { group_id: '1', group_name: 'Ekonomik', brand: 'FIAT', type: 'EGEA', image_path: 'photo/economy.webp', sipp: 'CDMR', fuel: 'Benzin', transmission: 'Manuel', chairs: '5', big_bags: '1', small_bags: '2', daily: 28, provision: '1500' },
+  { group_id: '2', group_name: 'Ekonomik', brand: 'RENAULT', type: 'CLIO', image_path: 'photo/compact.webp', sipp: 'EDAR', fuel: 'Benzin', transmission: 'Otomatik', chairs: '5', big_bags: '1', small_bags: '2', daily: 34, provision: '1500' },
+  { group_id: '3', group_name: 'Orta', brand: 'TOYOTA', type: 'COROLLA', image_path: 'photo/sedan.webp', sipp: 'IDAR', fuel: 'Hibrit', transmission: 'Otomatik', chairs: '5', big_bags: '2', small_bags: '2', daily: 45, provision: '2000' },
+  { group_id: '4', group_name: 'SUV', brand: 'DACIA', type: 'DUSTER', image_path: 'photo/suv.webp', sipp: 'IFMR', fuel: 'Dizel', transmission: 'Manuel', chairs: '5', big_bags: '3', small_bags: '2', daily: 48, provision: '2400' },
+  { group_id: '5', group_name: 'SUV', brand: 'PEUGEOT', type: '3008', image_path: 'photo/suv.webp', sipp: 'SFAR', fuel: 'Dizel', transmission: 'Otomatik', chairs: '5', big_bags: '3', small_bags: '3', daily: 62, provision: '3000' },
+  { group_id: '6', group_name: 'Premium', brand: 'BMW', type: '520i', image_path: 'photo/premium.webp', sipp: 'PDAR', fuel: 'Benzin', transmission: 'Otomatik', chairs: '5', big_bags: '3', small_bags: '2', daily: 110, provision: '5000' },
+  { group_id: '7', group_name: 'Minivan', brand: 'FORD', type: 'TOURNEO', image_path: 'photo/van.webp', sipp: 'KMMV', fuel: 'Dizel', transmission: 'Manuel', chairs: '9', big_bags: '4', small_bags: '4', daily: 85, provision: '3500' }
 ];
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));

@@ -1,0 +1,116 @@
+{
+  "en": {
+    "booking": {
+      "results": {
+        "pickup": "Pickup",
+        "return": "Return",
+        "editSearch": "Edit search",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "title_one": "{{count}} car available",
+        "title_other": "{{count}} cars available",
+        "note": "Prices include taxes and fees",
+        "sortLabel": "Sort results",
+        "sort": {
+          "recommended": "Recommended",
+          "priceLow": "Lowest price",
+          "priceHigh": "Highest price"
+        },
+        "pick": {
+          "cheapest": "Cheapest",
+          "roomiest": "Most space",
+          "jump": "Show {{name}} in the list"
+        },
+        "filters": "Filters",
+        "clearAll": "Clear all",
+        "loading": "Finding cars for your dates…",
+        "seats_one": "{{count}} seat",
+        "seats_other": "{{count}} seats",
+        "bags_one": "{{count}} bag",
+        "bags_other": "{{count}} bags",
+        "ac": "Air conditioning",
+        "inc": {
+          "cdw": "Collision damage waiver",
+          "theft": "Theft protection",
+          "taxes": "Taxes and airport fees"
+        },
+        "freeCancellation": "Free cancellation",
+        "noDeposit": "No deposit",
+        "deposit": "Deposit",
+        "fuelPolicy": "Same-to-same fuel",
+        "totalFor_one": "Total for {{count}} day",
+        "totalFor_other": "Total for {{count}} days",
+        "perDay": "{{price}} per day",
+        "select": "Select",
+        "selectCar": "Select {{name}}",
+        "rentalTerms": "Rental terms",
+        "empty": {
+          "title": "No cars for these dates",
+          "body": "Try different dates or another pickup location. Availability changes often, so it's worth another look."
+        },
+        "filtered": {
+          "title": "No cars match your filters",
+          "body": "Remove a filter or two to see more options.",
+          "action": "Clear filters"
+        }
+      }
+    }
+  },
+  "tr": {
+    "booking": {
+      "results": {
+        "pickup": "Alış",
+        "return": "İade",
+        "editSearch": "Aramayı düzenle",
+        "days_one": "{{count}} gün",
+        "days_other": "{{count}} gün",
+        "title_one": "{{count}} araç müsait",
+        "title_other": "{{count}} araç müsait",
+        "note": "Fiyatlara vergi ve ücretler dahildir",
+        "sortLabel": "Sonuçları sırala",
+        "sort": {
+          "recommended": "Önerilen",
+          "priceLow": "En düşük fiyat",
+          "priceHigh": "En yüksek fiyat"
+        },
+        "pick": {
+          "cheapest": "En uygun",
+          "roomiest": "En geniş",
+          "jump": "Listede {{name}} aracına git"
+        },
+        "filters": "Filtreler",
+        "clearAll": "Temizle",
+        "loading": "Tarihlerinize uygun araçlar aranıyor…",
+        "seats_one": "{{count}} koltuk",
+        "seats_other": "{{count}} koltuk",
+        "bags_one": "{{count}} bavul",
+        "bags_other": "{{count}} bavul",
+        "ac": "Klima",
+        "inc": {
+          "cdw": "Çarpışma hasar güvencesi",
+          "theft": "Hırsızlık güvencesi",
+          "taxes": "Vergiler ve havalimanı ücreti"
+        },
+        "freeCancellation": "Ücretsiz iptal",
+        "noDeposit": "Depozito yok",
+        "deposit": "Depozito",
+        "fuelPolicy": "Aldığınız seviyede yakıt",
+        "totalFor_one": "{{count}} günlük toplam",
+        "totalFor_other": "{{count}} günlük toplam",
+        "perDay": "Günlük {{price}}",
+        "select": "Seç",
+        "selectCar": "{{name}} aracını seç",
+        "rentalTerms": "Kiralama koşulları",
+        "empty": {
+          "title": "Bu tarihlerde müsait araç yok",
+          "body": "Farklı tarihler ya da başka bir alış noktası deneyin. Müsaitlik sık değişir, tekrar bakmaya değer."
+        },
+        "filtered": {
+          "title": "Filtrelerinize uyan araç yok",
+          "body": "Daha fazla seçenek görmek için bir iki filtreyi kaldırın.",
+          "action": "Filtreleri temizle"
+        }
+      }
+    }
+  }
+}

@@ -36,7 +36,7 @@ function AnimatedAppContent() {
   return (
     <div className="App">
       <Header />
-      <main className={`relative w-full ${isHome ? '' : 'pt-[52px] sm:pt-[58px] tablet:pt-[64px] lg:pt-[76px]'}`}>
+      <main className={`relative w-full ${isHome ? '' : 'pt-[73px]'}`}>
         <Suspense
           fallback={
             <div className="flex items-center justify-center min-h-[60vh]">

@@ -1,12 +1,90 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useLocation } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 import { getReservation } from '../services/api'
-import { motion } from 'framer-motion'
-import { EASE, MonoTag, WordReveal } from '../components/ui/hw'
+import { motion, useReducedMotion } from 'framer-motion'
 import SEO from '../components/SEO'
+import { Icon, Price, Card, Badge, Button, TripTimeline, SummaryRow, CarStage, Skeleton } from '../components/booking/kit'
 
 const isDev = false
+
+const PLACEHOLDER_IMG = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5BcmHDpyBSZXNtaTwvdGV4dD48L3N2Zz4='
+
+/* ---------- Presentation helpers ---------- */
+
+const CURRENCY_SYMBOLS = { EUR: '€', EURO: '€', USD: '$', GBP: '£', TRY: '₺', TL: '₺' }
+const currencySymbol = (c) => CURRENCY_SYMBOLS[String(c || '').toUpperCase()] || (c ? `${c} ` : '€')
+
+/** Circle + check, drawn once (~400ms). */
+function SuccessMark() {
+  const reduce = useReducedMotion()
+  const draw = (delay, duration) => (reduce ? { initial: false } : {
+    initial: { pathLength: 0 },
+    animate: { pathLength: 1 },
+    transition: { duration, delay, ease: [0.65, 0, 0.35, 1] },
+  })
+  return (
+    <svg viewBox="0 0 48 48" className="h-12 w-12 text-emerald-600 dark:text-emerald-400" fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="22" className="fill-emerald-50 dark:fill-emerald-500/10" />
+      <motion.circle cx="24" cy="24" r="22" stroke="currentColor" strokeWidth="2" transform="rotate(-90 24 24)" {...draw(0, 0.25)} />
+      <motion.path d="M15.5 24.5 21 30l11.5-12" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" {...draw(0.2, 0.2)} />
+    </svg>
+  )
+}
+
+/* ---------- .ics (client-side, no backend) ---------- */
+const pad = (n) => String(n).padStart(2, '0')
+function icsParts(dateStr, timeStr) {
+  if (!dateStr) return null
+  let y, m, d
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr))
+  if (iso) {
+    y = +iso[1]; m = +iso[2]; d = +iso[3]
+  } else {
+    const dt = new Date(dateStr)
+    if (Number.isNaN(dt.getTime())) return null
+    y = dt.getFullYear(); m = dt.getMonth() + 1; d = dt.getDate()
+  }
+  const tm = /^(\d{1,2}):(\d{2})/.exec(String(timeStr || ''))
+  return new Date(y, m - 1, d, tm ? +tm[1] : 10, tm ? +tm[2] : 0)
+}
+const icsLocal = (dt) => `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`
+const icsText = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
+
+function downloadIcs({ start, uid, title, description, location }) {
+  const end = new Date(start.getTime() + 60 * 60 * 1000)
+  const now = new Date()
+  const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HW Rental//Booking//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${icsText(uid)}@hwrental`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${icsLocal(start)}`,
+    `DTEND:${icsLocal(end)}`,
+    `SUMMARY:${icsText(title)}`,
+    `DESCRIPTION:${icsText(description)}`,
+    `LOCATION:${icsText(location)}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
+  const url = window.URL.createObjectURL(new window.Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `hw-rental-${String(uid).replace(/[^\w-]+/g, '')}.ics`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => window.URL.revokeObjectURL(url), 1000)
+}
+
+/* Hide site chrome when printing so the page prints as a one-page receipt. */
+const PRINT_CSS = `@media print {
+  @page { size: A4; margin: 14mm; }
+  .App > header, .App > footer, .App > [class*="fixed"] { display: none !important; }
+  .App main { padding-top: 0 !important; }
+  html, body { background: #fff !important; }
+}`
 
 function ReservationConfirmation() {
   const { t } = useTranslation()
@@ -14,6 +92,10 @@ function ReservationConfirmation() {
   const location = useLocation()
   const [reservation, setReservation] = useState(location.state?.reservation || null)
   const [loading, setLoading] = useState(true)
+  const [copied, setCopied] = useState(false)
+  const copyTimer = useRef(null)
+
+  useEffect(() => () => clearTimeout(copyTimer.current), [])
 
   useEffect(() => {
     // Eğer state'den rezervasyon geldiyse, API'ye gerek yok
@@ -69,35 +151,54 @@ function ReservationConfirmation() {
     }
   }
 
+  const shell = (children) => (
+    <div className="min-h-[80vh] bg-slate-50 px-4 pb-20 pt-10 text-slate-700 sm:px-6 sm:pt-14 dark:bg-ink dark:text-slate-300 print:min-h-0 print:bg-white print:p-0 print:text-black">
+      <SEO title={t('reservationConfirmation.title')} noindex={true} />
+      <style>{PRINT_CSS}</style>
+      <div className="mx-auto max-w-[720px]">{children}</div>
+    </div>
+  )
+
   if (loading) {
-    return (
-      <div className="hw-paper min-h-[70vh]">
-        <SEO title={t('reservationConfirmation.title')} noindex={true} />
-        <div className="mx-auto flex max-w-xl flex-col items-center gap-5 px-5 py-28 text-center">
-          <div className="relative h-1 w-48 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-            <motion.span
-              className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-gradient-to-r from-brand to-brand-2"
-              animate={{ x: ['-100%', '300%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          </div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">{t('reservationConfirmation.loading')}</div>
+    return shell(
+      <div role="status" aria-live="polite">
+        <span className="sr-only">{t('reservationConfirmation.loading')}</span>
+        <div className="flex flex-col items-center gap-4">
+          <Skeleton className="h-12 w-12 rounded-full" />
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-9 w-48 rounded-full" />
         </div>
+        <Card className="mt-10 p-6">
+          <div className="flex gap-4">
+            <Skeleton className="h-20 w-28 rounded-xl" />
+            <div className="flex-1 space-y-2 pt-2">
+              <Skeleton className="h-5 w-1/2" />
+              <Skeleton className="h-4 w-1/3" />
+            </div>
+          </div>
+          <Skeleton className="mt-6 h-24 w-full" />
+        </Card>
       </div>
     )
   }
 
   if (!reservation) {
-    return (
-      <div className="hw-paper min-h-[70vh]">
-        <SEO title={t('reservationConfirmation.title')} noindex={true} />
-        <div className="mx-auto max-w-xl px-5 py-28 text-center">
-          <p className="text-lg font-semibold text-red-600 dark:text-red-400">{t('reservationConfirmation.notFound')}</p>
-          <Link to="/" className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3.5 font-bold text-white no-underline transition-colors hover:bg-brand-600">
+    return shell(
+      <Card className="px-6 py-10 text-center sm:px-10">
+        <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300">
+          <Icon name="info" className="h-5 w-5" />
+        </span>
+        <h1 className="mt-4 text-xl font-semibold tracking-tight text-ink dark:text-white">{t('booking.confirm.notFoundTitle')}</h1>
+        <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-slate-500 dark:text-slate-400">{t('booking.confirm.notFoundText')}</p>
+        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+          <Link to="/" className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 text-[15px] font-semibold text-white no-underline transition-colors hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
             {t('reservationConfirmation.backToHome')}
           </Link>
+          <Link to="/contact" className="inline-flex h-11 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-semibold text-ink no-underline ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:bg-white/5 dark:text-white dark:ring-white/15">
+            {t('booking.confirm.contact')}
+          </Link>
         </div>
-      </div>
+      </Card>
     )
   }
 
@@ -122,334 +223,277 @@ function ReservationConfirmation() {
   const seats = car.seats || car.Seats || car.chairs || car.Chairs || 5
 
   const refNo = reservation.externalRezId || reservation.reservationNumber
-  const statusCls =
-    reservation.status === 'pending' ? 'border-brand-2/40 bg-brand-2/10 text-brand-700 dark:text-brand-2' :
-      reservation.status === 'confirmed' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' :
-        reservation.status === 'cancelled' ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400' :
-          'border-brand/30 bg-brand/10 text-brand dark:text-brand-300'
-  const fmt = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-  return (
-    <div className="hw-paper min-h-[80vh] pb-20 text-slate-900 dark:text-slate-100 print:bg-white">
-      <SEO title={t('reservationConfirmation.title')} noindex={true} />
+  // Backend'den gelen image field'ını direkt kullan (artık direkt https://t1.trvcar.com/ formatında)
+  const imageSrc = (() => {
+    if (car.image && car.image.trim() !== '' && !car.image.includes('data:image/svg+xml')) {
+      // Backend artık direkt https://t1.trvcar.com/{image_path} formatında URL döndürüyor
+      const imageUrl = car.image;
 
-      {/* ============ Gece bandı: kutlama ============ */}
-      <section className="relative overflow-hidden bg-ink pb-36 pt-14 text-center text-white sm:pt-16 print:hidden">
-        <div className="hw-grid-dots absolute inset-0 opacity-40" aria-hidden="true" />
-        <div className="pointer-events-none absolute left-1/2 top-10 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-brand/30 blur-[130px]" aria-hidden="true" />
-        {/* Işık izleri patlaması */}
-        <div className="pointer-events-none absolute left-1/2 top-[108px] sm:top-[116px]" aria-hidden="true">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <motion.span
-              key={i}
-              className="absolute left-0 top-0 h-px w-16 origin-left bg-gradient-to-r from-brand-2 to-transparent"
-              style={{ rotate: i * 30 }}
-              initial={{ scaleX: 0, opacity: 0, x: 0 }}
-              animate={{ scaleX: [0, 1, 0.6], opacity: [0, 1, 0], x: [40, 70, 110] }}
-              transition={{ duration: 1.3, delay: 0.9 + (i % 3) * 0.05, ease: EASE }}
-            />
-          ))}
-        </div>
+      // Resim URL'ini logla (sadece development)
+      if (isDev) {
+        console.log(`ReservationConfirmation: ${car.brand || car.Brand} ${car.model || car.Car_Name}`)
+        console.log(`  Image URL:`, imageUrl)
+      }
 
-        <div className="relative mx-auto max-w-3xl px-5">
-          {/* Çizilerek beliren onay işareti */}
-          <motion.div
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 16 }}
-            className="relative mx-auto h-24 w-24 sm:h-28 sm:w-28"
-          >
-            <motion.span
-              className="absolute inset-0 rounded-full bg-brand/30"
-              initial={{ scale: 1, opacity: 0.8 }}
-              animate={{ scale: 1.9, opacity: 0 }}
-              transition={{ duration: 1.6, delay: 0.9, ease: 'easeOut' }}
-              aria-hidden="true"
-            />
-            <svg viewBox="0 0 120 120" className="relative h-full w-full" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="hwConfCheck" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="rgb(var(--brand))" />
-                  <stop offset="1" stopColor="rgb(var(--brand-2))" />
-                </linearGradient>
-              </defs>
-              <circle cx="60" cy="60" r="54" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
-              <motion.circle
-                cx="60" cy="60" r="54"
-                stroke="url(#hwConfCheck)" strokeWidth="6" strokeLinecap="round"
-                transform="rotate(-90 60 60)"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.9, ease: EASE, delay: 0.1 }}
-              />
-              <motion.path
-                d="M38 62l15 15 30-33"
-                stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.55, ease: EASE, delay: 0.75 }}
-              />
-            </svg>
-          </motion.div>
+      return imageUrl;
+    }
 
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.8, ease: EASE }} className="mt-7">
-            <MonoTag index="OK">{t('reservationConfirmationPage.eyebrow')}</MonoTag>
-          </motion.div>
-          <WordReveal
-            as="h1"
-            text={t('reservationConfirmation.title')}
-            accent={[String(t('reservationConfirmation.title')).split(' ').length - 1]}
-            delay={0.7}
-            className="mt-5 text-[clamp(2.1rem,6vw,4.4rem)] font-extrabold leading-[1] tracking-[-0.035em]"
-          />
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.1, duration: 0.8 }}
-            className="mx-auto mt-5 max-w-lg text-base text-slate-400"
-          >
-            {t('reservationConfirmationPage.subtitle')}
-          </motion.p>
-        </div>
-      </section>
+    // Hiç resim yoksa placeholder
+    if (isDev) {
+      console.warn(`ReservationConfirmation: ${car.brand || car.Brand} ${car.model || car.Car_Name} - Resim yok, placeholder kullanılıyor`)
+    }
+    return PLACEHOLDER_IMG;
+  })()
+  const onImageError = (e) => {
+    if (!e.target.src.includes('data:image/svg+xml')) {
+      e.target.src = PLACEHOLDER_IMG
+    }
+  }
 
-      {/* ============ Bilet ============ */}
-      <div className="relative mx-auto -mt-24 max-w-5xl px-4 sm:px-6 print:mt-0">
-        <motion.div
-          initial={{ opacity: 0, y: 60, rotateX: 12 }}
-          animate={{ opacity: 1, y: 0, rotateX: 0 }}
-          transition={{ duration: 1.1, ease: EASE, delay: 0.9 }}
-          style={{ transformPerspective: 1200 }}
-          className="relative grid overflow-hidden rounded-[28px] bg-white shadow-[0_50px_100px_-50px_rgba(7,11,23,0.55)] md:grid-cols-[minmax(0,1fr)_280px] dark:bg-ink-800"
-        >
-          {/* Ana bölüm */}
-          <div className="min-w-0 p-5 sm:p-8">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">HW Rental · {t('reservationConfirmationPage.ticket')}</span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-brand dark:text-brand-2">{t('reservationConfirmation.carInformation')}</span>
-            </div>
+  const carName = `${car.brand || car.Brand} ${car.model || car.Car_Name}`
+  const sym = currencySymbol(reservation.currency)
+  const total = reservation.totalPrice || 0
+  const isPartial = reservation.paymentAmount && reservation.paymentAmount < total
 
-            <div className="mt-5 grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:items-center">
-              <div className="relative flex h-[130px] items-center justify-center overflow-hidden rounded-3xl bg-ink">
-                <div className="hw-grid-dots absolute inset-0 opacity-40" aria-hidden="true" />
-                <div className="absolute inset-x-6 bottom-4 h-6 rounded-[50%] bg-brand-2/30 blur-xl" aria-hidden="true" />
-                <motion.img
-                  initial={{ x: -50, opacity: 0 }}
-                  animate={{ x: 0, opacity: 1 }}
-                  transition={{ duration: 1, ease: EASE, delay: 1.3 }}
-                  src={(() => {
-                    // Backend'den gelen image field'ını direkt kullan (artık direkt https://t1.trvcar.com/ formatında)
-                    if (car.image && car.image.trim() !== '' && !car.image.includes('data:image/svg+xml')) {
-                      // Backend artık direkt https://t1.trvcar.com/{image_path} formatında URL döndürüyor
-                      const imageUrl = car.image;
+  const pickupDateText = new Date(reservation.pickupDate).toLocaleDateString('en-US')
+  const dropoffDateText = new Date(reservation.dropoffDate).toLocaleDateString('en-US')
+  const pickupPlace = [reservation.pickupLocation?.city, reservation.pickupLocation?.address].filter(Boolean).join(', ')
+  const dropoffPlace = !reservation.dropoffLocation?.sameLocation
+    ? [reservation.dropoffLocation?.city, reservation.dropoffLocation?.address].filter(Boolean).join(', ')
+    : pickupPlace
 
-                      // Resim URL'ini logla (sadece development)
-                      if (isDev) {
-                        console.log(`🖼️ ReservationConfirmation: ${car.brand || car.Brand} ${car.model || car.Car_Name}`)
-                        console.log(`  🔗 Image URL:`, imageUrl)
-                      }
+  const statusTone = { confirmed: 'positive', pending: 'neutral', cancelled: 'danger', completed: 'neutral' }[reservation.status]
+  const statusLabel = {
+    pending: t('reservationConfirmation.statusPending'),
+    confirmed: t('reservationConfirmation.statusConfirmed'),
+    cancelled: t('reservationConfirmation.statusCancelled'),
+    completed: t('reservationConfirmation.statusCompleted'),
+  }[reservation.status]
 
-                      return imageUrl;
-                    }
+  const noteText = (reservation.extras?.extendedCancellation || reservation.extras?.selected?.extendedCancellation)
+    ? `Your reservation confirmation has been sent to ${reservation.user.email}. You can cancel your reservation free of charge even during the final 72 hours before the vehicle pick-up time.`
+    : t('reservationConfirmation.noteText', { email: reservation.user.email })
 
-                    // Hiç resim yoksa placeholder
-                    if (isDev) {
-                      console.warn(`⚠️ ReservationConfirmation: ${car.brand || car.Brand} ${car.model || car.Car_Name} - Resim yok, placeholder kullanılıyor`)
-                    }
-                    return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5BcmHDpyBSZXNtaTwvdGV4dD48L3N2Zz4=';
-                  })()}
-                  alt={`${car.brand || car.Brand} ${car.model || car.Car_Name}`}
-                  className="relative max-h-full max-w-full object-contain p-3 drop-shadow-[0_18px_22px_rgba(0,0,0,0.5)]"
-                  onError={(e) => {
-                    if (!e.target.src.includes('data:image/svg+xml')) {
-                      e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5BcmHDpyBSZXNtaTwvdGV4dD48L3N2Zz4=';
-                    }
-                  }}
-                />
-              </div>
-              <div className="min-w-0">
-                <h2 className="m-0 text-2xl font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white">
-                  {(car.brand || car.Brand)} {(car.model || car.Car_Name)} <span className="text-slate-400">{car.year || new Date().getFullYear()}</span>
-                </h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {[categoryTag, transmissionText, `${seats} ${t('reservationConfirmation.seats')}`].map((chip, i) => (
-                    <span key={i} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
-                      {chip}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
+  const calendarStart = icsParts(reservation.pickupDate, reservation.pickupTime)
 
-            {/* Rota */}
-            <div className="mt-7 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">
-              <div className="min-w-0">
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">{t('reservationConfirmation.pickupLocation')}</div>
-                <div className="mt-1 break-words text-base font-extrabold tracking-[-0.02em] text-slate-900 sm:text-lg dark:text-white">{reservation.pickupLocation?.city}</div>
-                <div className="break-words text-xs text-slate-500 dark:text-slate-400">{reservation.pickupLocation?.address}</div>
-                <div className="mt-2 inline-block rounded-lg bg-ink px-2.5 py-1 font-mono text-[12px] font-semibold text-white dark:bg-white/10">
-                  {new Date(reservation.pickupDate).toLocaleDateString('en-US')}
-                </div>
-              </div>
-              <div className="flex w-12 items-center pt-6 sm:w-24" aria-hidden="true">
-                <span className="h-2 w-2 shrink-0 rounded-full border-2 border-brand" />
-                <motion.svg className="h-2 flex-1" viewBox="0 0 60 4" preserveAspectRatio="none">
-                  <motion.line
-                    x1="0" y1="2" x2="60" y2="2" stroke="rgb(var(--brand))" strokeWidth="1.5" strokeDasharray="4 4"
-                    initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, delay: 1.4, ease: EASE }}
-                  />
-                </motion.svg>
-                <span className="h-2 w-2 shrink-0 rounded-full bg-brand" />
-              </div>
-              <div className="min-w-0 text-right">
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                  {!reservation.dropoffLocation?.sameLocation ? t('reservationConfirmation.dropoffLocation') : t('reservationConfirmation.dropoffDate')}
-                </div>
-                {!reservation.dropoffLocation?.sameLocation ? (
-                  <>
-                    <div className="mt-1 break-words text-base font-extrabold tracking-[-0.02em] text-slate-900 sm:text-lg dark:text-white">{reservation.dropoffLocation?.city}</div>
-                    <div className="break-words text-xs text-slate-500 dark:text-slate-400">{reservation.dropoffLocation?.address}</div>
-                  </>
-                ) : (
-                  <div className="mt-1 break-words text-base font-extrabold tracking-[-0.02em] text-slate-900 sm:text-lg dark:text-white">{reservation.pickupLocation?.city}</div>
-                )}
-                <div className="mt-2 inline-block rounded-lg bg-ink px-2.5 py-1 font-mono text-[12px] font-semibold text-white dark:bg-white/10">
-                  {new Date(reservation.dropoffDate).toLocaleDateString('en-US')}
-                </div>
-              </div>
-            </div>
+  const copyRef = async () => {
+    try {
+      await window.navigator.clipboard.writeText(String(refNo))
+      setCopied(true)
+      clearTimeout(copyTimer.current)
+      copyTimer.current = setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* clipboard unavailable — nothing to show */
+    }
+  }
 
-            {/* Detay ızgarası */}
-            <div className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-slate-200 bg-slate-200 sm:grid-cols-2 dark:border-white/10 dark:bg-white/10">
-              {[
-                [t('reservationConfirmation.pickupDate'), new Date(reservation.pickupDate).toLocaleDateString('en-US')],
-                [t('reservationConfirmation.dropoffDate'), new Date(reservation.dropoffDate).toLocaleDateString('en-US')],
-                [t('reservationConfirmation.fullName'), `${reservation.user.firstName} ${reservation.user.lastName}`],
-                [t('reservationConfirmation.email'), reservation.user.email],
-                [t('reservationConfirmation.phone'), reservation.user.phone],
-                [t('reservationConfirmation.pickupLocation'), `${reservation.pickupLocation?.city}, ${reservation.pickupLocation?.address}`],
-                ...(!reservation.dropoffLocation?.sameLocation
-                  ? [[t('reservationConfirmation.dropoffLocation'), `${reservation.dropoffLocation?.city}, ${reservation.dropoffLocation?.address}`]]
-                  : []),
-              ].map(([label, value], i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6, ease: EASE, delay: 0.05 * i }}
-                  className="min-w-0 bg-white px-4 py-3.5 dark:bg-ink-800"
-                >
-                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">{label}</div>
-                  <div className="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-white">{value}</div>
-                </motion.div>
-              ))}
-            </div>
-            <div className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
-              {t('reservationConfirmation.personalInformation')} · {t('reservationConfirmation.reservationDetails')}
-            </div>
-          </div>
+  const addToCalendar = () => {
+    if (!calendarStart) return
+    downloadIcs({
+      start: calendarStart,
+      uid: refNo,
+      title: `${t('booking.confirm.calendarTitle')} · ${carName}`,
+      description: t('booking.confirm.calendarDescription', { ref: refNo }),
+      location: pickupPlace,
+    })
+  }
 
-          {/* Perforasyon (masaüstü dikey, mobil yatay) */}
-          <div className="pointer-events-none absolute inset-y-0 right-[280px] hidden w-0 md:block" aria-hidden="true">
-            <span className="hw-paper absolute -left-3 -top-3 h-6 w-6 rounded-full" />
-            <span className="hw-paper absolute -bottom-3 -left-3 h-6 w-6 rounded-full" />
-            <span className="absolute inset-y-6 left-0 border-l-2 border-dashed border-slate-200 dark:border-white/15" />
-          </div>
-          <div className="relative md:hidden" aria-hidden="true">
-            <span className="hw-paper absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full" />
-            <span className="hw-paper absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full" />
-            <div className="mx-6 border-t-2 border-dashed border-slate-200 dark:border-white/15" />
-          </div>
+  const fadeUp = (delay) => ({
+    initial: { opacity: 0, y: 6 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.25, delay, ease: 'easeOut' },
+  })
 
-          {/* Koçan (stub) */}
-          <div className="relative flex flex-col gap-5 overflow-hidden bg-ink p-5 text-white sm:p-7">
-            <div className="hw-grid-dots pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
-            <div className="relative">
-              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">{t('reservationConfirmation.reservationNo')}</div>
-              <div className="mt-1 break-all font-mono text-xl font-bold text-brand-2">{refNo}</div>
-            </div>
-            <div className="relative">
-              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">{t('reservationConfirmation.status')}</div>
-              <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusCls}`}>
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                {reservation.status === 'pending' && t('reservationConfirmation.statusPending')}
-                {reservation.status === 'confirmed' && t('reservationConfirmation.statusConfirmed')}
-                {reservation.status === 'cancelled' && t('reservationConfirmation.statusCancelled')}
-                {reservation.status === 'completed' && t('reservationConfirmation.statusCompleted')}
-              </span>
-            </div>
+  const nextSteps = [
+    { icon: 'mail', title: t('booking.confirm.next1Title'), text: t('booking.confirm.next1Text') },
+    { icon: 'card', title: t('booking.confirm.next2Title'), text: t('booking.confirm.next2Text') },
+    {
+      icon: 'pin',
+      title: t('booking.confirm.next3Title'),
+      text: reservation.pickupTime
+        ? t('booking.confirm.next3Text', { place: pickupPlace, date: pickupDateText, time: reservation.pickupTime })
+        : t('booking.confirm.next3TextNoTime', { place: pickupPlace, date: pickupDateText }),
+    },
+  ]
 
-            <div className="relative space-y-3 border-t border-white/10 pt-4">
-              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">{t('reservationConfirmation.paymentInformation')}</div>
-              {reservation.basePrice && (
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="text-slate-400">{t('reservationConfirmation.carRental')}</span>
-                  <strong className="font-mono">{reservation.currency} {fmt(reservation.basePrice)}</strong>
-                </div>
-              )}
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-slate-400">{t('reservationConfirmation.totalAmount')}</span>
-                <strong className="font-mono">{reservation.currency} {fmt(reservation.totalPrice || 0)}</strong>
-              </div>
-              {reservation.paymentAmount && (
-                <div className="rounded-2xl bg-gradient-to-br from-brand to-brand-600 p-4">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/70">{t('reservationConfirmation.amountToPay')}</div>
-                  <div className="mt-1 text-2xl font-extrabold tracking-[-0.03em]">{reservation.currency} {fmt(reservation.paymentAmount)}</div>
-                  {reservation.paymentAmount < (reservation.totalPrice || 0) && (
-                    <small className="mt-1 block text-xs text-white/70">
-                      ({t('reservationConfirmation.partialPaymentNote')})
-                    </small>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Barkod motifi */}
-            <div className="relative mt-auto flex h-10 items-end gap-[3px] opacity-70" aria-hidden="true">
-              {String(refNo || 'HWRENTAL').split('').concat(String(refNo || 'HW').split('')).slice(0, 28).map((ch, i) => (
-                <span key={i} className="block bg-white" style={{ width: (ch.charCodeAt(0) % 3) + 1, height: `${55 + (ch.charCodeAt(0) * (i + 3)) % 45}%` }} />
-              ))}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Not */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: EASE, delay: 1.4 }}
-          className="mt-6 flex items-start gap-3 rounded-3xl border border-brand/20 bg-brand/[0.06] p-5 dark:border-brand-2/20 dark:bg-brand-2/[0.05]"
-        >
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white" aria-hidden="true">
-            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16v12H4zM4 7l8 6 8-6" /></svg>
-          </span>
-          <p className="m-0 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-            <strong className="text-slate-900 dark:text-white">{t('reservationConfirmation.note')}:</strong>{' '}
-            {
-              (reservation.extras?.extendedCancellation || reservation.extras?.selected?.extendedCancellation)
-                ? `Your reservation confirmation has been sent to ${reservation.user.email}. You can cancel your reservation free of charge even during the final 72 hours before the vehicle pick-up time.`
-                : t('reservationConfirmation.noteText', { email: reservation.user.email })
-            }
-          </p>
-        </motion.div>
-
-        {/* Eylemler */}
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row print:hidden">
-          <Link to="/" className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-7 py-3.5 text-center font-bold text-white no-underline transition-colors hover:bg-brand-600">
-            {t('reservationConfirmation.backToHome')}
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6" /></svg>
-          </Link>
-          <button
-            onClick={() => window.print()}
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-7 py-3.5 font-bold text-slate-900 transition-colors hover:border-slate-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:border-white/30"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" /></svg>
-            {t('reservationConfirmation.print')}
-          </button>
-        </div>
+  return shell(
+    <>
+      {/* Print-only receipt header */}
+      <div className="mb-6 hidden items-baseline justify-between border-b border-slate-300 pb-3 print:flex">
+        <span className="text-lg font-semibold text-black">HW Rental</span>
+        <span className="text-sm text-slate-600">{t('booking.confirm.receiptTitle')}</span>
       </div>
-    </div>
+
+      {/* ============ Header ============ */}
+      <header className="flex flex-col items-center text-center print:items-start print:text-left">
+        <div className="print:hidden"><SuccessMark /></div>
+        <motion.h1 {...fadeUp(0.15)} className="mt-5 text-[28px] font-semibold leading-8 tracking-tight text-ink dark:text-white print:mt-0 print:text-2xl">
+          {t('booking.confirm.title')}
+        </motion.h1>
+
+        <motion.div {...fadeUp(0.2)} className="mt-4 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white py-1 pl-4 pr-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/10 dark:bg-ink-900 print:border-slate-300 print:pr-4 print:shadow-none">
+          <span className="text-[13px] text-slate-500 dark:text-slate-400">{t('booking.confirm.refLabel')}</span>
+          <span className="ml-1.5 font-mono text-[15px] font-semibold tabular-nums tracking-wide text-ink dark:text-white">{refNo}</span>
+          <button
+            type="button"
+            onClick={copyRef}
+            aria-label={t('booking.confirm.copyAria')}
+            className="ml-2 inline-flex h-8 min-w-[84px] items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white print:hidden"
+          >
+            {copied ? (
+              <>
+                <Icon name="check" className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.2} />
+                {t('booking.confirm.copied')}
+              </>
+            ) : (
+              <>
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+                </svg>
+                {t('booking.confirm.copy')}
+              </>
+            )}
+          </button>
+        </motion.div>
+        <span className="sr-only" aria-live="polite">{copied ? t('booking.confirm.copiedAnnounce') : ''}</span>
+
+        {reservation.user?.email && (
+          <motion.p {...fadeUp(0.25)} className="mt-4 text-[15px] text-slate-600 dark:text-slate-300">
+            <Trans
+              i18nKey="booking.confirm.emailSent"
+              values={{ email: reservation.user.email }}
+              components={{ 1: <span className="font-medium text-ink dark:text-white" /> }}
+            />
+          </motion.p>
+        )}
+      </header>
+
+      {/* ============ What happens next ============ */}
+      <motion.section {...fadeUp(0.3)} aria-labelledby="next-title" className="mt-10 print:hidden">
+        <Card className="p-5 sm:p-7">
+          <h2 id="next-title" className="text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t('booking.confirm.nextTitle')}</h2>
+          <ol className="mt-5">
+            {nextSteps.map((s, i) => (
+              <li key={s.icon} className="relative flex gap-4">
+                <div className="flex flex-col items-center">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-ink dark:bg-white/10 dark:text-white">
+                    <Icon name={s.icon} className="h-[18px] w-[18px]" />
+                  </span>
+                  {i < nextSteps.length - 1 && <span className="my-1.5 w-px flex-1 bg-slate-200 dark:bg-white/10" aria-hidden="true" />}
+                </div>
+                <div className={i < nextSteps.length - 1 ? 'pb-5' : ''}>
+                  <p className="pt-1.5 text-[15px] font-semibold text-ink dark:text-white">{s.title}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </motion.section>
+
+      {/* ============ Booking details ============ */}
+      <motion.section {...fadeUp(0.35)} aria-labelledby="details-title" className="mt-4 print:mt-6">
+        <Card className="overflow-hidden print:rounded-xl print:border-slate-300 print:shadow-none">
+          <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
+            <h2 id="details-title" className="text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t('booking.confirm.detailsTitle')}</h2>
+            {statusLabel && <Badge tone={statusTone}>{statusLabel}</Badge>}
+          </div>
+
+          {/* Car */}
+          <div className="flex items-center gap-4 px-5 py-5 sm:px-7">
+            <CarStage src={imageSrc} alt={carName} onError={onImageError} className="h-[72px] w-[104px] shrink-0 rounded-xl sm:h-20 sm:w-[120px] print:bg-none" />
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-ink dark:text-white">
+                {carName} <span className="font-normal text-slate-500 dark:text-slate-400">{t('booking.confirm.orSimilar')}</span>
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500 dark:text-slate-400">
+                <span>{categoryTag}</span>
+                <span className="inline-flex items-center gap-1"><Icon name="gear" className="h-3.5 w-3.5" />{transmissionText}</span>
+                <span className="inline-flex items-center gap-1"><Icon name="seat" className="h-3.5 w-3.5" /><span className="tabular-nums">{seats}</span> {t('reservationConfirmation.seats')}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-px border-t border-slate-200/80 bg-slate-200/80 sm:grid-cols-2 dark:border-white/10 dark:bg-white/10 print:grid-cols-2">
+            {/* Trip */}
+            <div className="bg-white px-5 py-5 sm:px-7 dark:bg-ink-900">
+              <TripTimeline
+                pickup={{ label: t('booking.confirm.pickup'), date: pickupDateText, time: reservation.pickupTime, place: pickupPlace }}
+                ret={{ label: t('booking.confirm.return'), date: dropoffDateText, time: reservation.dropoffTime, place: dropoffPlace }}
+              />
+            </div>
+            {/* Driver */}
+            <div className="bg-white px-5 py-5 sm:px-7 dark:bg-ink-900">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('booking.confirm.driver')}</p>
+              <p className="mt-0.5 text-[15px] font-semibold text-ink dark:text-white">{reservation.user.firstName} {reservation.user.lastName}</p>
+              <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+                {reservation.user.email && (
+                  <li className="flex min-w-0 items-center gap-2"><Icon name="mail" className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{reservation.user.email}</span></li>
+                )}
+                {reservation.user.phone && (
+                  <li className="flex items-center gap-2"><Icon name="phone" className="h-4 w-4 shrink-0 text-slate-400" /><span className="tabular-nums">{reservation.user.phone}</span></li>
+                )}
+              </ul>
+            </div>
+          </div>
+
+          {/* Price */}
+          <div className="border-t border-slate-200/80 px-5 py-5 sm:px-7 dark:border-white/10">
+            <h3 className="text-sm font-semibold text-ink dark:text-white">{t('booking.confirm.priceTitle')}</h3>
+            <div className="mt-2">
+              {reservation.basePrice ? (
+                <SummaryRow
+                  label={reservation.days ? t('booking.confirm.rentalDays', { count: reservation.days }) : t('reservationConfirmation.carRental')}
+                  value={<Price value={reservation.basePrice} symbol={sym} size="sm" className="font-medium" />}
+                />
+              ) : null}
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-slate-200/80 pt-3 dark:border-white/10">
+              <span className="text-[15px] font-semibold text-ink dark:text-white">{t('booking.confirm.total')}</span>
+              <Price value={total} symbol={sym} size="lg" />
+            </div>
+            {reservation.paymentAmount ? (
+              <div className="mt-3 rounded-xl bg-slate-50 px-4 py-2 dark:bg-white/5 print:border print:border-slate-200 print:bg-white">
+                <SummaryRow label={t('booking.confirm.paidNow')} value={<Price value={reservation.paymentAmount} symbol={sym} size="sm" />} />
+                {isPartial && (
+                  <SummaryRow muted label={t('booking.confirm.dueAtPickup')} value={<Price value={total - reservation.paymentAmount} symbol={sym} size="sm" className="font-medium" />} />
+                )}
+              </div>
+            ) : null}
+            {isPartial && (
+              <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{t('reservationConfirmation.partialPaymentNote')}</p>
+            )}
+          </div>
+
+          {/* Note */}
+          <div className="flex items-start gap-2.5 border-t border-slate-200/80 bg-slate-50/60 px-5 py-4 sm:px-7 dark:border-white/10 dark:bg-white/[0.02] print:bg-white">
+            <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+            <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">{noteText}</p>
+          </div>
+        </Card>
+      </motion.section>
+
+      {/* ============ Actions ============ */}
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button variant="secondary" onClick={() => window.print()}>
+            <Icon name="print" className="h-4 w-4" />
+            {t('booking.confirm.print')}
+          </Button>
+          {calendarStart && (
+            <Button variant="secondary" onClick={addToCalendar}>
+              <Icon name="calendar" className="h-4 w-4" />
+              {t('booking.confirm.addToCalendar')}
+            </Button>
+          )}
+        </div>
+        <Link to="/" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-semibold text-white no-underline shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_1px_2px_rgba(16,24,40,0.15)] transition-colors hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink">
+          {t('reservationConfirmation.backToHome')}
+          <Icon name="arrowR" className="h-4 w-4" />
+        </Link>
+      </div>
+    </>
   )
 }
 

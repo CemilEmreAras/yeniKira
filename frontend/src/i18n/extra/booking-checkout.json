@@ -1,0 +1,218 @@
+{
+  "en": {
+    "booking": {
+      "checkout": {
+        "title": "Review and book",
+        "subtitle": "Choose your cover, add any extras and tell us who's driving.",
+        "backToResults": "Back to results",
+        "close": "Close",
+        "optional": "(optional)",
+        "perDay": "/ day",
+        "daysCount_one": "{{count}} day",
+        "daysCount_other": "{{count}} days",
+        "notFoundBody": "It may have just been booked by someone else. Pick another car from the results.",
+        "progress": {
+          "label": "Booking progress",
+          "search": "Search",
+          "selectCar": "Select car",
+          "details": "Details & extras",
+          "payment": "Payment",
+          "stepOf": "Step {{current}} of {{total}}"
+        },
+        "protection": {
+          "title": "Protection",
+          "subtitle": "Decide how much you'd pay if the car gets damaged.",
+          "recommended": "Recommended",
+          "basicBadge": "Standard",
+          "fullName": "Full protection",
+          "fullTagline": "Damage costs covered up to €1,500",
+          "basicName": "Basic",
+          "basicTagline": "You pay the full excess if anything happens",
+          "noExtraCost": "No extra cost",
+          "basicDeposit": "Higher deposit held at pickup",
+          "totalFor_one": "{{amount}} for {{count}} day",
+          "totalFor_other": "{{amount}} for {{count}} days",
+          "included": "Included",
+          "notIncluded": "Not included",
+          "features": {
+            "excess": "Excess covered up to €1,500",
+            "deposit": "Deposit not deducted for damage",
+            "bodyGlass": "Scratches, dents and glass",
+            "roadside": "24/7 roadside assistance and towing"
+          },
+          "warningTitle": "You're renting without damage cover",
+          "warningCta": "Add full protection"
+        },
+        "extras": {
+          "title": "Extras",
+          "subtitle": "Prices are for your whole rental."
+        },
+        "driver": {
+          "title": "Driver details",
+          "subtitle": "Enter them exactly as they appear on the driving licence.",
+          "emailHint": "Your confirmation goes here.",
+          "phoneHint": "Only used for updates about your pickup.",
+          "ageHint": "Drivers must be 18 or over.",
+          "countryHint": "Country that issued your licence."
+        },
+        "trip": {
+          "title": "Trip details",
+          "subtitle": "Where and when you'll collect and return the car.",
+          "atTime": "At {{time}}",
+          "sameLocationHint": "Turn off to drop the car somewhere else.",
+          "flightHint": "Lets the desk plan around a delayed arrival."
+        },
+        "payment": {
+          "subtitle": "Choose how much to pay today.",
+          "today": "Pay today",
+          "restAtPickup": "{{amount}} at pickup",
+          "nothingAtPickup": "Nothing left to pay at pickup",
+          "haveCoupon": "Have a coupon code?"
+        },
+        "consent": {
+          "prefix": "By continuing, you agree to the ",
+          "terms": "rental terms",
+          "sep": ", ",
+          "preSale": "pre-sale information",
+          "and": " and ",
+          "privacy": "privacy policy",
+          "suffix": "."
+        },
+        "cta": "Continue to payment",
+        "ctaShort": "Continue",
+        "ctaNeedDates": "Choose your pick-up and return dates to continue.",
+        "ctaUnavailable": "This car isn't available for these dates.",
+        "secure": "Secure payment via QNB · 3D Secure",
+        "goodToKnow": "Good to know",
+        "summary": {
+          "title": "Your booking",
+          "pickup": "Pick-up",
+          "return": "Return",
+          "rental": "Car rental",
+          "damageCover": "Damage cover",
+          "notCovered": "Not covered",
+          "serviceFee": "Service fee",
+          "total": "Total",
+          "forDays_one": "for {{count}} day",
+          "forDays_other": "for {{count}} days",
+          "payNow": "Pay now",
+          "payAtPickup": "Pay at pickup",
+          "view": "View summary"
+        },
+        "help": {
+          "title": "Questions before you book?",
+          "body": "Our team is happy to help with anything about your rental.",
+          "contact": "Contact us"
+        }
+      }
+    }
+  },
+  "tr": {
+    "booking": {
+      "checkout": {
+        "title": "Kontrol et ve rezervasyon yap",
+        "subtitle": "Güvencenizi seçin, istediğiniz ekstraları ekleyin ve sürücü bilgilerini girin.",
+        "backToResults": "Sonuçlara dön",
+        "close": "Kapat",
+        "optional": "(isteğe bağlı)",
+        "perDay": "/ gün",
+        "daysCount_one": "{{count}} gün",
+        "daysCount_other": "{{count}} gün",
+        "notFoundBody": "Araç az önce başka biri tarafından kiralanmış olabilir. Sonuçlardan başka bir araç seçebilirsiniz.",
+        "progress": {
+          "label": "Rezervasyon adımları",
+          "search": "Arama",
+          "selectCar": "Araç seçimi",
+          "details": "Bilgiler ve ekstralar",
+          "payment": "Ödeme",
+          "stepOf": "Adım {{current}} / {{total}}"
+        },
+        "protection": {
+          "title": "Güvence",
+          "subtitle": "Araç hasar görürse ne kadarını sizin ödeyeceğinize karar verin.",
+          "recommended": "Önerilen",
+          "basicBadge": "Standart",
+          "fullName": "Tam güvence",
+          "fullTagline": "Hasar masrafları 1.500 €'ya kadar karşılanır",
+          "basicName": "Temel",
+          "basicTagline": "Bir hasar olursa muafiyetin tamamı size ait",
+          "noExtraCost": "Ek ücret yok",
+          "basicDeposit": "Teslimde daha yüksek depozito alınır",
+          "totalFor_one": "{{count}} gün için {{amount}}",
+          "totalFor_other": "{{count}} gün için {{amount}}",
+          "included": "Dahil",
+          "notIncluded": "Dahil değil",
+          "features": {
+            "excess": "1.500 €'ya kadar muafiyet güvencesi",
+            "deposit": "Hasar nedeniyle depozito kesintisi yok",
+            "bodyGlass": "Çizik, göçük ve cam hasarı",
+            "roadside": "7/24 yol yardımı ve çekici"
+          },
+          "warningTitle": "Hasar güvencesi olmadan kiralıyorsunuz",
+          "warningCta": "Tam güvence ekle"
+        },
+        "extras": {
+          "title": "Ekstralar",
+          "subtitle": "Fiyatlar kiralamanın tamamı içindir."
+        },
+        "driver": {
+          "title": "Sürücü bilgileri",
+          "subtitle": "Bilgileri ehliyetinizde yazdığı şekilde girin.",
+          "emailHint": "Rezervasyon onayınız bu adrese gönderilir.",
+          "phoneHint": "Yalnızca teslimle ilgili bilgilendirme için kullanılır.",
+          "ageHint": "Sürücünün en az 18 yaşında olması gerekir.",
+          "countryHint": "Ehliyetinizi veren ülke."
+        },
+        "trip": {
+          "title": "Yolculuk bilgileri",
+          "subtitle": "Aracı nereden, ne zaman alıp nereye bırakacağınız.",
+          "atTime": "Saat {{time}}",
+          "sameLocationHint": "Aracı başka bir yere bırakacaksanız kapatın.",
+          "flightHint": "Uçuşunuz gecikirse ofisimiz buna göre hazırlanır."
+        },
+        "payment": {
+          "subtitle": "Bugün ne kadar ödeyeceğinizi seçin.",
+          "today": "Bugün ödenecek",
+          "restAtPickup": "Kalan {{amount}} teslimde",
+          "nothingAtPickup": "Teslimde ödenecek tutar kalmaz",
+          "haveCoupon": "Kupon kodunuz var mı?"
+        },
+        "consent": {
+          "prefix": "Devam ederek ",
+          "terms": "kiralama koşullarını",
+          "sep": ", ",
+          "preSale": "ön bilgilendirme formunu",
+          "and": " ve ",
+          "privacy": "gizlilik politikasını",
+          "suffix": " kabul etmiş olursunuz."
+        },
+        "cta": "Ödemeye geç",
+        "ctaShort": "Devam et",
+        "ctaNeedDates": "Devam etmek için alış ve iade tarihlerini seçin.",
+        "ctaUnavailable": "Bu araç seçtiğiniz tarihlerde müsait değil.",
+        "secure": "QNB ile güvenli ödeme · 3D Secure",
+        "goodToKnow": "Bilmeniz gerekenler",
+        "summary": {
+          "title": "Rezervasyonunuz",
+          "pickup": "Alış",
+          "return": "İade",
+          "rental": "Araç kirası",
+          "damageCover": "Hasar güvencesi",
+          "notCovered": "Yok",
+          "serviceFee": "Hizmet bedeli",
+          "total": "Toplam",
+          "forDays_one": "{{count}} gün için",
+          "forDays_other": "{{count}} gün için",
+          "payNow": "Şimdi ödenecek",
+          "payAtPickup": "Teslimde ödenecek",
+          "view": "Özeti gör"
+        },
+        "help": {
+          "title": "Rezervasyon öncesi sorunuz mu var?",
+          "body": "Kiralamanızla ilgili her konuda ekibimiz yardımcı olur.",
+          "contact": "Bize ulaşın"
+        }
+      }
+    }
+  }
+}

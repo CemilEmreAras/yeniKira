@@ -38,7 +38,7 @@ function Header() {
   const { language, changeLanguage } = useLanguage()
   const [menuOpen, setMenuOpen] = useState(false)
   const [localeOpen, setLocaleOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const [scrolledRaw, setScrolled] = useState(false)
   const [hovered, setHovered] = useState(null)
   const location = useLocation()
 
@@ -54,6 +54,10 @@ function Header() {
     { to: '/contact', label: t('nav.contact') },
   ]
   const isActive = (p) => location.pathname === p
+  // Booking flow pages have a light background: use a solid bar instead of the transparent gradient
+  const solidTop = /^\/(cars|reservation|reservation-confirmation|payment-success|payment-fail)(\/|$)/.test(location.pathname)
+  // On booking pages the header stays a solid full-width bar (no floating pill)
+  const scrolled = scrolledRaw && !solidTop
   const activeKey = hovered ?? links.find((l) => isActive(l.to))?.to
   const currentCurrency = currencies.find((c) => c.code === currency) || currencies[0]
 
@@ -125,7 +129,7 @@ function Header() {
           className={`pointer-events-auto relative flex items-center justify-between gap-4 text-white transition-[background-color,border-color,box-shadow] duration-500 ${
             scrolled
               ? 'mt-3 w-[calc(100%-1.5rem)] max-w-6xl rounded-full border border-white/10 bg-ink/75 px-3 py-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:pl-5'
-              : 'mt-0 w-full border-b border-white/5 bg-gradient-to-b from-ink/90 to-ink/0 px-5 py-4 sm:px-8'
+              : `mt-0 w-full border-b border-white/5 px-5 py-4 sm:px-8 ${solidTop ? 'bg-ink' : 'bg-gradient-to-b from-ink/90 to-ink/0'}`
           }`}
         >
           <Link to="/" onClick={() => go('/')} className="flex shrink-0 items-center" aria-label="HW Rental">

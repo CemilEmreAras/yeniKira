@@ -42,6 +42,7 @@ function Header() {
   const [scrolledRaw, setScrolled] = useState(false)
   const [hovered, setHovered] = useState(null)
   const location = useLocation()
+  const menuOrigin = showBottomNav(location.pathname) ? '90% 97%' : '92% 4%'
 
   const { scrollYProgress } = useScroll()
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 })
@@ -212,7 +213,7 @@ function Header() {
               type="button"
               aria-label="Menu"
               onClick={() => setMenuOpen((v) => !v)}
-              className="relative grid h-10 w-10 place-items-center rounded-full border border-white/15 lg:hidden"
+              className={`relative h-10 w-10 place-items-center rounded-full border border-white/15 lg:hidden ${showBottomNav(location.pathname) ? 'hidden' : 'grid'}`}
             >
               <motion.span animate={menuOpen ? { rotate: 45, y: 0 } : { rotate: 0, y: -4 }} className="absolute h-[2px] w-4 rounded bg-white" />
               <motion.span animate={menuOpen ? { rotate: -45, y: 0 } : { rotate: 0, y: 4 }} className="absolute h-[2px] w-4 rounded bg-white" />
@@ -254,13 +255,13 @@ function Header() {
         </nav>
       )}
 
-      {/* Mobile full-screen menu */}
+      {/* Mobile full-screen menu (opens from the "More" tab when the tab bar is shown) */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
-            initial={{ clipPath: 'circle(0% at 92% 4%)' }}
-            animate={{ clipPath: 'circle(150% at 92% 4%)' }}
-            exit={{ clipPath: 'circle(0% at 92% 4%)' }}
+            initial={{ clipPath: `circle(0% at ${menuOrigin})` }}
+            animate={{ clipPath: `circle(150% at ${menuOrigin})` }}
+            exit={{ clipPath: `circle(0% at ${menuOrigin})` }}
             transition={{ duration: 0.7, ease: EASE }}
             className="fixed inset-0 z-[10005] flex flex-col overflow-y-auto bg-ink px-6 pb-32 pt-28 text-white lg:hidden"
           >

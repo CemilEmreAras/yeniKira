@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../context/LanguageContext'
 
 import { useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { getLocations } from '../services/api'
 import { FleetClasses, DriveCTA } from '../components/HomeShowcase'
 import { EASE, Reveal, WordReveal, MonoTag, RoadLine, MagneticButton, Marquee, TiltCard, CountUp } from '../components/ui/hw'
@@ -181,6 +182,15 @@ function Home() {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
+
+  // Lock page scroll while the full-screen mobile location picker is open
+  const mobilePickerOpen = showPickupSuggestions && isMobileViewport
+  useEffect(() => {
+    if (!mobilePickerOpen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [mobilePickerOpen])
 
   const loadLocations = async () => {
     try {
@@ -645,14 +655,14 @@ function Home() {
                         placeholder={loading ? t('home.loading') : t('showcase.wherePlaceholder')}
                         value={loading ? '' : pickupSearch}
                         onChange={handlePickupSearchChange}
-                        onFocus={() => !loading && setShowPickupSuggestions(true)}
+                        onFocus={(e) => { if (loading) return; if (isMobileViewport) e.target.blur(); setShowPickupSuggestions(true) }}
                         onClick={handlePickupInputClick}
                         disabled={loading}
                       />
                     </div>
                   </div>
                   <AnimatePresence>
-                    {showPickupSuggestions && !loading && locations.length > 0 && (
+                    {showPickupSuggestions && !loading && locations.length > 0 && !isMobileViewport && (
                       <motion.div
                         ref={pickupSuggestionsRef}
                         initial={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -678,6 +688,68 @@ function Home() {
                       </motion.div>
                     )}
                   </AnimatePresence>
+                  {/* Mobile: full-screen location picker instead of a dropdown */}
+                  {isMobileViewport && createPortal(
+                    <AnimatePresence>
+                      {showPickupSuggestions && !loading && locations.length > 0 && (
+                        <motion.div
+                          ref={pickupSuggestionsRef}
+                          role="dialog"
+                          aria-modal="true"
+                          aria-label={t('home.pickupLocation')}
+                          initial={{ y: '100%' }}
+                          animate={{ y: 0 }}
+                          exit={{ y: '100%' }}
+                          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                          onClick={(e) => e.stopPropagation()}
+                          className="fixed inset-0 z-[10070] flex flex-col bg-white text-ink dark:bg-ink dark:text-white"
+                        >
+                          <div className="flex items-center gap-2 border-b border-slate-100 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] dark:border-white/10">
+                            <button
+                              type="button"
+                              aria-label="Close"
+                              onClick={(e) => { e.stopPropagation(); setShowPickupSuggestions(false) }}
+                              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-600 active:bg-slate-100 dark:text-white/70 dark:active:bg-white/10"
+                            >
+                              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+                            </button>
+                            <label className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-100 px-4 dark:bg-white/10">
+                              <svg className="h-5 w-5 shrink-0 text-brand" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></svg>
+                              <input
+                                type="search"
+                                autoFocus
+                                enterKeyHint="search"
+                                className="w-full min-w-0 border-none bg-transparent p-0 text-base font-semibold outline-none placeholder:font-medium placeholder:text-slate-400 focus:shadow-none focus:outline-none"
+                                placeholder={t('showcase.wherePlaceholder')}
+                                value={pickupSearch}
+                                onChange={handlePickupSearchChange}
+                              />
+                            </label>
+                          </div>
+                          <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
+                            {filterLocations(pickupSearch).length === 0 ? (
+                              <p className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">{t('home.noLocationsFound', 'No locations found')}</p>
+                            ) : filterLocations(pickupSearch).map((loc) => (
+                              <button
+                                type="button"
+                                key={loc.location_id || loc.Location_ID}
+                                className="flex w-full items-center gap-3 rounded-2xl p-3 text-left transition active:bg-slate-100 dark:active:bg-white/10"
+                                onClick={(e) => handlePickupSelect(loc, e)}
+                              >
+                                <span className="grid h-11 w-12 shrink-0 place-items-center rounded-xl bg-brand/10 font-mono text-xs font-bold text-brand">{boardCode(loc)}</span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-[15px] font-semibold">{cleanName(loc)}</span>
+                                  <span className="block truncate text-[13px] text-slate-500 dark:text-slate-400">{translateCountryInAddress(loc.address || loc.Address || '')}</span>
+                                </span>
+                                <svg className="h-4 w-4 shrink-0 text-slate-300 dark:text-white/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>,
+                    document.body
+                  )}
                 </div>
 
                 {/* Pick-up */}

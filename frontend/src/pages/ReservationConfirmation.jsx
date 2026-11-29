@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
-import { useParams, Link, useLocation } from 'react-router-dom'
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 import { getReservation } from '../services/api'
 import { motion, useReducedMotion } from 'framer-motion'
 import SEO from '../components/SEO'
-import { Icon, Price, Card, Badge, Button, TripTimeline, SummaryRow, CarStage, Skeleton } from '../components/booking/kit'
+import { Icon, Price, Badge, ToneStage, toneFor, TripBand, AppBar, Skeleton, pressable } from '../components/booking/kit'
 
 const isDev = false
 
@@ -15,7 +15,34 @@ const PLACEHOLDER_IMG = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlna
 const CURRENCY_SYMBOLS = { EUR: '€', EURO: '€', USD: '$', GBP: '£', TRY: '₺', TL: '₺' }
 const currencySymbol = (c) => CURRENCY_SYMBOLS[String(c || '').toUpperCase()] || (c ? `${c} ` : '€')
 
-/** Circle + check, drawn once (~400ms). */
+/** "Mon, 12 May" in the active language; falls back to the raw string. */
+function formatDay(dateStr, lang) {
+  const dt = new Date(dateStr)
+  if (!dateStr || Number.isNaN(dt.getTime())) return dateStr || ''
+  try {
+    return dt.toLocaleDateString(lang || undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  } catch {
+    return dt.toLocaleDateString()
+  }
+}
+
+function tripDays(from, to) {
+  const a = new Date(from)
+  const b = new Date(to)
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return null
+  return Math.max(1, Math.round((b - a) / 86400000))
+}
+
+const fadeUp = (delay, y = 10) => ({
+  initial: { opacity: 0, y },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.3, delay, ease: [0.22, 1, 0.36, 1] },
+})
+
+const ticketShadow = 'shadow-[0_24px_60px_-30px_rgba(7,11,23,0.35)]'
+const linkFocus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink'
+
+/** Circle + check, drawn once (~450ms) on the dark band. */
 function SuccessMark() {
   const reduce = useReducedMotion()
   const draw = (delay, duration) => (reduce ? { initial: false } : {
@@ -24,11 +51,70 @@ function SuccessMark() {
     transition: { duration, delay, ease: [0.65, 0, 0.35, 1] },
   })
   return (
-    <svg viewBox="0 0 48 48" className="h-12 w-12 text-emerald-600 dark:text-emerald-400" fill="none" aria-hidden="true">
-      <circle cx="24" cy="24" r="22" className="fill-emerald-50 dark:fill-emerald-500/10" />
-      <motion.circle cx="24" cy="24" r="22" stroke="currentColor" strokeWidth="2" transform="rotate(-90 24 24)" {...draw(0, 0.25)} />
-      <motion.path d="M15.5 24.5 21 30l11.5-12" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" {...draw(0.2, 0.2)} />
+    <svg viewBox="0 0 48 48" className="h-14 w-14 text-emerald-400 lg:h-16 lg:w-16" fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="22" className="fill-emerald-400/10" />
+      <motion.circle cx="24" cy="24" r="22" stroke="currentColor" strokeWidth="2" transform="rotate(-90 24 24)" {...draw(0.05, 0.3)} />
+      <motion.path d="M15.5 24.5 21 30l11.5-12" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" {...draw(0.3, 0.22)} />
     </svg>
+  )
+}
+
+function CopyGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+    </svg>
+  )
+}
+
+/** Perforated tear line: two notches cut from the ticket edge + a dashed rule. */
+function Perforation() {
+  return (
+    <div className="relative h-8" aria-hidden="true">
+      <span className="absolute -left-4 top-0 h-8 w-8 rounded-full bg-slate-50 shadow-[inset_-1px_0_0_rgba(15,23,42,0.08)] dark:bg-ink dark:shadow-[inset_-1px_0_0_rgba(255,255,255,0.08)] print:bg-white" />
+      <span className="absolute -right-4 top-0 h-8 w-8 rounded-full bg-slate-50 shadow-[inset_1px_0_0_rgba(15,23,42,0.08)] dark:bg-ink dark:shadow-[inset_1px_0_0_rgba(255,255,255,0.08)] print:bg-white" />
+      <span className="absolute inset-x-6 top-1/2 border-t-2 border-dashed border-slate-200 dark:border-white/10 print:border-slate-300" />
+    </div>
+  )
+}
+
+/** One end of the trip on the ticket: label, big time, date, place. */
+function TripEnd({ label, time, day, place, align = 'left' }) {
+  const right = align === 'right'
+  return (
+    <div className={`min-w-0 ${right ? 'text-right' : ''}`}>
+      <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mt-1 text-[30px] font-semibold leading-none tracking-tight tabular-nums text-ink sm:text-[40px] lg:text-[44px] dark:text-white">
+        {time || day}
+      </p>
+      {time && <p className="mt-2 text-[15px] font-semibold text-ink dark:text-white">{day}</p>}
+      {place && (
+        <p className={`mt-1.5 flex items-start gap-1 text-[13px] leading-snug text-slate-500 sm:text-sm dark:text-slate-400 ${right ? 'justify-end' : ''}`}>
+          {!right && <Icon name="pin" className="mt-0.5 hidden h-3.5 w-3.5 shrink-0 sm:block" />}
+          <span className="break-words">{place}</span>
+          {right && <Icon name="pin" className="mt-0.5 hidden h-3.5 w-3.5 shrink-0 sm:block" />}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Big tappable action tile (mobile-first, also used on desktop). */
+function ActionTile({ icon, title, hint, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group flex min-h-[64px] w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left transition-[transform,border-color,box-shadow] hover:border-slate-300 hover:shadow-[0_8px_24px_-16px_rgba(7,11,23,0.35)] dark:border-white/10 dark:bg-ink-900 dark:hover:border-white/20 ${linkFocus} ${pressable}`}
+    >
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-ink transition-colors group-hover:bg-ink group-hover:text-white dark:bg-white/10 dark:text-white dark:group-hover:bg-white dark:group-hover:text-ink">
+        <Icon name={icon} className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[15px] font-semibold text-ink dark:text-white">{title}</span>
+        {hint && <span className="mt-0.5 block text-[13px] leading-snug text-slate-500 dark:text-slate-400">{hint}</span>}
+      </span>
+    </button>
   )
 }
 
@@ -78,16 +164,32 @@ function downloadIcs({ start, uid, title, description, location }) {
   setTimeout(() => window.URL.revokeObjectURL(url), 1000)
 }
 
-/* Hide site chrome when printing so the page prints as a one-page receipt. */
+/* Hide site chrome when printing so the ticket prints as a clean one-page receipt. */
 const PRINT_CSS = `@media print {
   @page { size: A4; margin: 14mm; }
-  .App > header, .App > footer, .App > [class*="fixed"] { display: none !important; }
-  .App main { padding-top: 0 !important; }
+  .App > header, .App > footer, .App > [class*="fixed"], .print\\:hidden { display: none !important; }
+  .App, .App main { padding-top: 0 !important; padding-bottom: 0 !important; }
   html, body { background: #fff !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }`
 
+/** Page frame: SEO, print CSS, mobile app bar, page background. */
+function PageShell({ title, appBarTitle, appBarSubtitle, onBack, children }) {
+  return (
+    <div className="min-h-[80vh] bg-slate-50 pb-12 text-slate-700 lg:pb-24 dark:bg-ink dark:text-slate-300 print:min-h-0 print:bg-white print:pb-0 print:text-black">
+      <SEO title={title} noindex={true} />
+      <style>{PRINT_CSS}</style>
+      <div className="print:hidden">
+        <AppBar title={appBarTitle} subtitle={appBarSubtitle} onBack={onBack} />
+      </div>
+      {children}
+    </div>
+  )
+}
+
 function ReservationConfirmation() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { reservationNumber } = useParams()
   const location = useLocation()
   const [reservation, setReservation] = useState(location.state?.reservation || null)
@@ -151,54 +253,72 @@ function ReservationConfirmation() {
     }
   }
 
-  const shell = (children) => (
-    <div className="min-h-[80vh] bg-slate-50 px-4 pb-20 pt-10 text-slate-700 sm:px-6 sm:pt-14 dark:bg-ink dark:text-slate-300 print:min-h-0 print:bg-white print:p-0 print:text-black">
-      <SEO title={t('reservationConfirmation.title')} noindex={true} />
-      <style>{PRINT_CSS}</style>
-      <div className="mx-auto max-w-[720px]">{children}</div>
-    </div>
-  )
+  const goHome = () => navigate('/')
+  const shellProps = {
+    title: t('reservationConfirmation.title'),
+    appBarTitle: t('booking.confirm.appBarTitle'),
+    onBack: goHome,
+  }
 
   if (loading) {
-    return shell(
-      <div role="status" aria-live="polite">
-        <span className="sr-only">{t('reservationConfirmation.loading')}</span>
-        <div className="flex flex-col items-center gap-4">
-          <Skeleton className="h-12 w-12 rounded-full" />
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-9 w-48 rounded-full" />
-        </div>
-        <Card className="mt-10 p-6">
-          <div className="flex gap-4">
-            <Skeleton className="h-20 w-28 rounded-xl" />
-            <div className="flex-1 space-y-2 pt-2">
-              <Skeleton className="h-5 w-1/2" />
-              <Skeleton className="h-4 w-1/3" />
+    return (
+      <PageShell {...shellProps}>
+        <div role="status" aria-live="polite">
+          <span className="sr-only">{t('reservationConfirmation.loading')}</span>
+          <TripBand className="pb-28 pt-8 lg:pb-36 lg:pt-14">
+            <div className="mx-auto flex max-w-[880px] flex-col items-center px-4 text-center sm:px-6 lg:items-start lg:text-left">
+              <span className="block h-14 w-14 animate-pulse rounded-full bg-white/10" />
+              <span className="mt-5 block h-9 w-64 animate-pulse rounded-lg bg-white/10 sm:w-80" />
+              <span className="mt-3 block h-4 w-52 animate-pulse rounded bg-white/10" />
+            </div>
+          </TripBand>
+          <div className="mx-auto -mt-20 max-w-[880px] px-4 sm:px-6 lg:-mt-24">
+            <div className={`overflow-hidden rounded-3xl bg-white p-5 sm:p-7 dark:bg-ink-900 ${ticketShadow}`}>
+              <div className="flex flex-col gap-5 sm:flex-row">
+                <Skeleton className="aspect-[16/10] w-full rounded-2xl sm:w-[44%]" />
+                <div className="flex-1 space-y-3 pt-2">
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                  <Skeleton className="h-7 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-6">
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+              </div>
             </div>
           </div>
-          <Skeleton className="mt-6 h-24 w-full" />
-        </Card>
-      </div>
+        </div>
+      </PageShell>
     )
   }
 
   if (!reservation) {
-    return shell(
-      <Card className="px-6 py-10 text-center sm:px-10">
-        <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300">
-          <Icon name="info" className="h-5 w-5" />
-        </span>
-        <h1 className="mt-4 text-xl font-semibold tracking-tight text-ink dark:text-white">{t('booking.confirm.notFoundTitle')}</h1>
-        <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-slate-500 dark:text-slate-400">{t('booking.confirm.notFoundText')}</p>
-        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link to="/" className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 text-[15px] font-semibold text-white no-underline transition-colors hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
-            {t('reservationConfirmation.backToHome')}
-          </Link>
-          <Link to="/contact" className="inline-flex h-11 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-semibold text-ink no-underline ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:bg-white/5 dark:text-white dark:ring-white/15">
-            {t('booking.confirm.contact')}
-          </Link>
+    return (
+      <PageShell {...shellProps} appBarTitle={t('booking.confirm.notFoundBar')}>
+        <TripBand className="pb-24 pt-8 lg:pb-32 lg:pt-14">
+          <div className="mx-auto max-w-[720px] px-4 text-center sm:px-6">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-white/10 text-white">
+              <Icon name="info" className="h-6 w-6" />
+            </span>
+            <h1 className="mt-5 text-[28px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]">{t('booking.confirm.notFoundTitle')}</h1>
+          </div>
+        </TripBand>
+        <div className="mx-auto -mt-14 max-w-[720px] px-4 sm:px-6 lg:-mt-16">
+          <div className={`rounded-3xl bg-white px-5 py-7 text-center sm:px-10 sm:py-9 dark:bg-ink-900 ${ticketShadow}`}>
+            <p className="mx-auto max-w-md text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">{t('booking.confirm.notFoundText')}</p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link to="/" className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-6 text-[15px] font-semibold text-white no-underline transition-colors hover:bg-brand-600 ${linkFocus} ${pressable}`}>
+                {t('reservationConfirmation.backToHome')}
+              </Link>
+              <Link to="/contact" className={`inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-[15px] font-semibold text-ink no-underline ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 dark:bg-white/5 dark:text-white dark:ring-white/15 ${linkFocus} ${pressable}`}>
+                <Icon name="phone" className="h-4 w-4" />
+                {t('booking.confirm.contact')}
+              </Link>
+            </div>
+          </div>
         </div>
-      </Card>
+      </PageShell>
     )
   }
 
@@ -272,8 +392,8 @@ function ReservationConfirmation() {
   }[reservation.status]
 
   const noteText = (reservation.extras?.extendedCancellation || reservation.extras?.selected?.extendedCancellation)
-    ? `Your reservation confirmation has been sent to ${reservation.user.email}. You can cancel your reservation free of charge even during the final 72 hours before the vehicle pick-up time.`
-    : t('reservationConfirmation.noteText', { email: reservation.user.email })
+    ? `Your reservation confirmation has been sent to ${reservation.user?.email}. You can cancel your reservation free of charge even during the final 72 hours before the vehicle pick-up time.`
+    : t('reservationConfirmation.noteText', { email: reservation.user?.email })
 
   const calendarStart = icsParts(reservation.pickupDate, reservation.pickupTime)
 
@@ -299,12 +419,6 @@ function ReservationConfirmation() {
     })
   }
 
-  const fadeUp = (delay) => ({
-    initial: { opacity: 0, y: 6 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.25, delay, ease: 'easeOut' },
-  })
-
   const nextSteps = [
     { icon: 'mail', title: t('booking.confirm.next1Title'), text: t('booking.confirm.next1Text') },
     { icon: 'card', title: t('booking.confirm.next2Title'), text: t('booking.confirm.next2Text') },
@@ -317,183 +431,226 @@ function ReservationConfirmation() {
     },
   ]
 
-  return shell(
-    <>
-      {/* Print-only receipt header */}
-      <div className="mb-6 hidden items-baseline justify-between border-b border-slate-300 pb-3 print:flex">
-        <span className="text-lg font-semibold text-black">HW Rental</span>
-        <span className="text-sm text-slate-600">{t('booking.confirm.receiptTitle')}</span>
-      </div>
+  /* ---- presentation-only derived values ---- */
+  const lang = i18n.resolvedLanguage || i18n.language
+  const tone = toneFor(categoryRaw || categoryTag)
+  const firstName = reservation.user?.firstName
+  const days = reservation.days || tripDays(reservation.pickupDate, reservation.dropoffDate)
+  const pickupDay = formatDay(reservation.pickupDate, lang) || pickupDateText
+  const dropoffDay = formatDay(reservation.dropoffDate, lang) || dropoffDateText
+  const driverName = [reservation.user?.firstName, reservation.user?.lastName].filter(Boolean).join(' ')
 
-      {/* ============ Header ============ */}
-      <header className="flex flex-col items-center text-center print:items-start print:text-left">
-        <div className="print:hidden"><SuccessMark /></div>
-        <motion.h1 {...fadeUp(0.15)} className="mt-5 text-[28px] font-semibold leading-8 tracking-tight text-ink dark:text-white print:mt-0 print:text-2xl">
-          {t('booking.confirm.title')}
-        </motion.h1>
-
-        <motion.div {...fadeUp(0.2)} className="mt-4 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white py-1 pl-4 pr-1 shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/10 dark:bg-ink-900 print:border-slate-300 print:pr-4 print:shadow-none">
-          <span className="text-[13px] text-slate-500 dark:text-slate-400">{t('booking.confirm.refLabel')}</span>
-          <span className="ml-1.5 font-mono text-[15px] font-semibold tabular-nums tracking-wide text-ink dark:text-white">{refNo}</span>
-          <button
-            type="button"
-            onClick={copyRef}
-            aria-label={t('booking.confirm.copyAria')}
-            className="ml-2 inline-flex h-8 min-w-[84px] items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white print:hidden"
-          >
-            {copied ? (
-              <>
-                <Icon name="check" className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.2} />
-                {t('booking.confirm.copied')}
-              </>
-            ) : (
-              <>
-                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-                </svg>
-                {t('booking.confirm.copy')}
-              </>
-            )}
-          </button>
-        </motion.div>
-        <span className="sr-only" aria-live="polite">{copied ? t('booking.confirm.copiedAnnounce') : ''}</span>
-
-        {reservation.user?.email && (
-          <motion.p {...fadeUp(0.25)} className="mt-4 text-[15px] text-slate-600 dark:text-slate-300">
-            <Trans
-              i18nKey="booking.confirm.emailSent"
-              values={{ email: reservation.user.email }}
-              components={{ 1: <span className="font-medium text-ink dark:text-white" /> }}
-            />
-          </motion.p>
-        )}
-      </header>
-
-      {/* ============ What happens next ============ */}
-      <motion.section {...fadeUp(0.3)} aria-labelledby="next-title" className="mt-10 print:hidden">
-        <Card className="p-5 sm:p-7">
-          <h2 id="next-title" className="text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t('booking.confirm.nextTitle')}</h2>
-          <ol className="mt-5">
-            {nextSteps.map((s, i) => (
-              <li key={s.icon} className="relative flex gap-4">
-                <div className="flex flex-col items-center">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-ink dark:bg-white/10 dark:text-white">
-                    <Icon name={s.icon} className="h-[18px] w-[18px]" />
-                  </span>
-                  {i < nextSteps.length - 1 && <span className="my-1.5 w-px flex-1 bg-slate-200 dark:bg-white/10" aria-hidden="true" />}
-                </div>
-                <div className={i < nextSteps.length - 1 ? 'pb-5' : ''}>
-                  <p className="pt-1.5 text-[15px] font-semibold text-ink dark:text-white">{s.title}</p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      </motion.section>
-
-      {/* ============ Booking details ============ */}
-      <motion.section {...fadeUp(0.35)} aria-labelledby="details-title" className="mt-4 print:mt-6">
-        <Card className="overflow-hidden print:rounded-xl print:border-slate-300 print:shadow-none">
-          <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
-            <h2 id="details-title" className="text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t('booking.confirm.detailsTitle')}</h2>
-            {statusLabel && <Badge tone={statusTone}>{statusLabel}</Badge>}
+  return (
+    <PageShell {...shellProps} appBarSubtitle={refNo ? `${t('booking.confirm.refShort')} ${refNo}` : undefined}>
+      {/* ============ Band: success moment ============ */}
+      <TripBand className="pb-28 pt-8 sm:pt-10 lg:pb-36 lg:pt-14 print:bg-white print:pb-4 print:pt-0 print:text-black">
+        <div className="mx-auto max-w-[880px] px-4 sm:px-6">
+          {/* Print-only receipt header */}
+          <div className="mb-4 hidden items-baseline justify-between border-b border-slate-300 pb-3 print:flex">
+            <span className="text-lg font-semibold text-black">HW Rental</span>
+            <span className="text-sm text-slate-600">{t('booking.confirm.receiptTitle')}</span>
           </div>
+
+          <header className="flex flex-col items-center text-center lg:flex-row lg:items-center lg:gap-6 lg:text-left print:items-start print:text-left">
+            <div className="shrink-0 print:hidden"><SuccessMark /></div>
+            <div className="mt-5 min-w-0 lg:mt-0 print:mt-0">
+              <motion.p {...fadeUp(0.2, 6)} className="text-[13px] font-semibold uppercase tracking-[0.14em] text-emerald-300 print:hidden">
+                {t('booking.confirm.appBarTitle')}
+              </motion.p>
+              <motion.h1 {...fadeUp(0.28)} className="mt-2 text-[32px] font-semibold leading-[1.08] tracking-tight text-white sm:text-[40px] lg:text-[44px] print:mt-0 print:text-2xl print:text-black">
+                {firstName ? t('booking.confirm.heroTitleName', { name: firstName }) : t('booking.confirm.heroTitle')}
+              </motion.h1>
+              {reservation.user?.email && (
+                <motion.p {...fadeUp(0.34, 6)} className="mx-auto mt-3 max-w-[34rem] text-[15px] leading-relaxed text-white/70 lg:mx-0 print:text-slate-600">
+                  <Trans
+                    i18nKey="booking.confirm.emailSent"
+                    values={{ email: reservation.user?.email }}
+                    components={{ 1: <span className="inline-block max-w-full break-words font-medium text-white print:text-black" /> }}
+                  />
+                </motion.p>
+              )}
+            </div>
+          </header>
+        </div>
+      </TripBand>
+
+      <div className="mx-auto max-w-[880px] px-4 sm:px-6">
+        {/* ============ Boarding-pass ticket ============ */}
+        <motion.article
+          {...fadeUp(0.18, 24)}
+          aria-labelledby="ticket-title"
+          className={`relative -mt-20 rounded-3xl bg-white lg:-mt-24 dark:bg-ink-900 ${ticketShadow} print:mt-2 print:break-inside-avoid print:border print:border-slate-300 print:shadow-none`}
+        >
+          <h2 id="ticket-title" className="sr-only">{t('booking.confirm.detailsTitle')}</h2>
 
           {/* Car */}
-          <div className="flex items-center gap-4 px-5 py-5 sm:px-7">
-            <CarStage src={imageSrc} alt={carName} onError={onImageError} className="h-[72px] w-[104px] shrink-0 rounded-xl sm:h-20 sm:w-[120px] print:bg-none" />
-            <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-ink dark:text-white">
-                {carName} <span className="font-normal text-slate-500 dark:text-slate-400">{t('booking.confirm.orSimilar')}</span>
-              </p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500 dark:text-slate-400">
-                <span>{categoryTag}</span>
-                <span className="inline-flex items-center gap-1"><Icon name="gear" className="h-3.5 w-3.5" />{transmissionText}</span>
-                <span className="inline-flex items-center gap-1"><Icon name="seat" className="h-3.5 w-3.5" /><span className="tabular-nums">{seats}</span> {t('reservationConfirmation.seats')}</span>
+          <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:gap-7 sm:p-6 lg:p-7">
+            <ToneStage
+              src={imageSrc}
+              alt={carName}
+              category={categoryRaw || categoryTag}
+              onError={onImageError}
+              className="aspect-[16/10] w-full shrink-0 rounded-2xl sm:aspect-[4/3] sm:w-[44%] lg:w-[46%]"
+            />
+            <div className="min-w-0 flex-1 px-1 sm:px-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold ${tone.chip}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+                  {categoryTag}
+                </span>
+                {statusLabel && <Badge tone={statusTone} className="rounded-full px-2.5 py-1 text-[13px]">{statusLabel}</Badge>}
+              </div>
+              <p className="mt-3 text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-[30px] dark:text-white">{carName}</p>
+              <p className="mt-0.5 text-[15px] text-slate-500 dark:text-slate-400">{t('booking.confirm.orSimilar')}</p>
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/5"><Icon name="gear" className="h-3.5 w-3.5" />{transmissionText}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 dark:bg-white/5"><Icon name="seat" className="h-3.5 w-3.5" /><span className="tabular-nums">{seats}</span> {t('reservationConfirmation.seats')}</span>
               </p>
             </div>
           </div>
 
-          <div className="grid gap-px border-t border-slate-200/80 bg-slate-200/80 sm:grid-cols-2 dark:border-white/10 dark:bg-white/10 print:grid-cols-2">
-            {/* Trip */}
-            <div className="bg-white px-5 py-5 sm:px-7 dark:bg-ink-900">
-              <TripTimeline
-                pickup={{ label: t('booking.confirm.pickup'), date: pickupDateText, time: reservation.pickupTime, place: pickupPlace }}
-                ret={{ label: t('booking.confirm.return'), date: dropoffDateText, time: reservation.dropoffTime, place: dropoffPlace }}
-              />
+          <Perforation />
+
+          {/* Trip: pickup → return */}
+          <div className="px-5 pb-2 pt-3 sm:px-7 lg:px-8">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 sm:gap-6">
+              <TripEnd label={t('booking.confirm.pickup')} time={reservation.pickupTime} day={pickupDay} place={pickupPlace} />
+              <div className="flex flex-col items-center pt-7 sm:pt-9">
+                <div className="flex items-center gap-1 text-slate-300 dark:text-white/20" aria-hidden="true">
+                  <span className="hidden h-px w-8 bg-current sm:block lg:w-14" />
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-white dark:bg-white dark:text-ink">
+                    <Icon name="arrowR" className="h-4 w-4" strokeWidth={2} />
+                  </span>
+                  <span className="hidden h-px w-8 bg-current sm:block lg:w-14" />
+                </div>
+                {days ? (
+                  <span className="mt-2 whitespace-nowrap text-[13px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+                    {t('booking.confirm.duration', { count: days })}
+                  </span>
+                ) : null}
+              </div>
+              <TripEnd label={t('booking.confirm.return')} time={reservation.dropoffTime} day={dropoffDay} place={dropoffPlace} align="right" />
             </div>
-            {/* Driver */}
-            <div className="bg-white px-5 py-5 sm:px-7 dark:bg-ink-900">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('booking.confirm.driver')}</p>
-              <p className="mt-0.5 text-[15px] font-semibold text-ink dark:text-white">{reservation.user.firstName} {reservation.user.lastName}</p>
-              <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
-                {reservation.user.email && (
-                  <li className="flex min-w-0 items-center gap-2"><Icon name="mail" className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{reservation.user.email}</span></li>
+          </div>
+
+          <Perforation />
+
+          {/* Stub: reference · driver · total */}
+          <div className="grid gap-5 px-5 pb-6 pt-2 sm:grid-cols-2 sm:gap-6 sm:px-7 lg:grid-cols-[1.2fr_1fr_1fr] lg:px-8 lg:pb-7">
+            <div className="sm:col-span-2 lg:col-span-1">
+              <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{t('booking.confirm.refLabel')}</p>
+              <div className="mt-1.5 flex items-center gap-3">
+                <span className="min-w-0 break-all font-mono text-[24px] font-semibold leading-tight tracking-[0.06em] tabular-nums text-ink sm:text-[26px] dark:text-white">{refNo}</span>
+                <button
+                  type="button"
+                  onClick={copyRef}
+                  aria-label={t('booking.confirm.copyAria')}
+                  className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-[13px] font-semibold transition-colors ${copied ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-slate-100 text-ink hover:bg-slate-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/15'} ${linkFocus} ${pressable} print:hidden`}
+                >
+                  {copied ? <Icon name="check" className="h-4 w-4" strokeWidth={2.2} /> : <CopyGlyph />}
+                  {copied ? t('booking.confirm.copied') : t('booking.confirm.copy')}
+                </button>
+              </div>
+              <span className="sr-only" aria-live="polite">{copied ? t('booking.confirm.copiedAnnounce') : ''}</span>
+            </div>
+
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{t('booking.confirm.driver')}</p>
+              <p className="mt-1.5 truncate text-[17px] font-semibold text-ink dark:text-white">{driverName}</p>
+              <ul className="mt-1.5 space-y-1 text-[13px] text-slate-500 dark:text-slate-400">
+                {reservation.user?.email && (
+                  <li className="flex min-w-0 items-center gap-1.5"><Icon name="mail" className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{reservation.user?.email}</span></li>
                 )}
-                {reservation.user.phone && (
-                  <li className="flex items-center gap-2"><Icon name="phone" className="h-4 w-4 shrink-0 text-slate-400" /><span className="tabular-nums">{reservation.user.phone}</span></li>
+                {reservation.user?.phone && (
+                  <li className="flex items-center gap-1.5"><Icon name="phone" className="h-3.5 w-3.5 shrink-0" /><span className="tabular-nums">{reservation.user?.phone}</span></li>
                 )}
               </ul>
             </div>
-          </div>
 
-          {/* Price */}
-          <div className="border-t border-slate-200/80 px-5 py-5 sm:px-7 dark:border-white/10">
-            <h3 className="text-sm font-semibold text-ink dark:text-white">{t('booking.confirm.priceTitle')}</h3>
-            <div className="mt-2">
+            <div className="min-w-0 sm:text-right lg:text-right">
+              <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{t('booking.confirm.total')}</p>
+              <Price value={total} symbol={sym} size="custom" className="mt-1 block text-[34px] leading-none sm:text-[38px]" />
               {reservation.basePrice ? (
-                <SummaryRow
-                  label={reservation.days ? t('booking.confirm.rentalDays', { count: reservation.days }) : t('reservationConfirmation.carRental')}
-                  value={<Price value={reservation.basePrice} symbol={sym} size="sm" className="font-medium" />}
-                />
+                <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+                  {reservation.days ? t('booking.confirm.rentalDays', { count: reservation.days }) : t('reservationConfirmation.carRental')}
+                  {' · '}
+                  <Price value={reservation.basePrice} symbol={sym} size="sm" className="!text-[13px] font-medium !text-slate-600 dark:!text-slate-300" />
+                </p>
+              ) : null}
+              {reservation.paymentAmount ? (
+                isPartial ? (
+                  <div className="mt-3 space-y-1 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-left text-[13px] dark:bg-white/5 print:border print:border-slate-200 print:bg-white">
+                    <p className="flex items-baseline justify-between gap-3">
+                      <span className="text-slate-600 dark:text-slate-300">{t('booking.confirm.paidNow')}</span>
+                      <Price value={reservation.paymentAmount} symbol={sym} size="sm" />
+                    </p>
+                    <p className="flex items-baseline justify-between gap-3">
+                      <span className="text-slate-500 dark:text-slate-400">{t('booking.confirm.dueAtPickup')}</span>
+                      <Price value={total - reservation.paymentAmount} symbol={sym} size="sm" className="font-medium" />
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-emerald-700 dark:text-emerald-300">
+                    <Icon name="check" className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    {t('booking.confirm.paidInFull')}
+                  </p>
+                )
               ) : null}
             </div>
-            <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-slate-200/80 pt-3 dark:border-white/10">
-              <span className="text-[15px] font-semibold text-ink dark:text-white">{t('booking.confirm.total')}</span>
-              <Price value={total} symbol={sym} size="lg" />
-            </div>
-            {reservation.paymentAmount ? (
-              <div className="mt-3 rounded-xl bg-slate-50 px-4 py-2 dark:bg-white/5 print:border print:border-slate-200 print:bg-white">
-                <SummaryRow label={t('booking.confirm.paidNow')} value={<Price value={reservation.paymentAmount} symbol={sym} size="sm" />} />
-                {isPartial && (
-                  <SummaryRow muted label={t('booking.confirm.dueAtPickup')} value={<Price value={total - reservation.paymentAmount} symbol={sym} size="sm" className="font-medium" />} />
-                )}
-              </div>
-            ) : null}
-            {isPartial && (
-              <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{t('reservationConfirmation.partialPaymentNote')}</p>
-            )}
           </div>
 
+          {isPartial && (
+            <p className="px-5 pb-4 text-[13px] text-slate-500 sm:px-7 lg:px-8 dark:text-slate-400">{t('reservationConfirmation.partialPaymentNote')}</p>
+          )}
+
           {/* Note */}
-          <div className="flex items-start gap-2.5 border-t border-slate-200/80 bg-slate-50/60 px-5 py-4 sm:px-7 dark:border-white/10 dark:bg-white/[0.02] print:bg-white">
+          <div className="flex items-start gap-2.5 rounded-b-3xl border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7 lg:px-8 dark:border-white/5 dark:bg-white/[0.02] print:bg-white">
             <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
             <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">{noteText}</p>
           </div>
-        </Card>
-      </motion.section>
+        </motion.article>
 
-      {/* ============ Actions ============ */}
-      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button variant="secondary" onClick={() => window.print()}>
-            <Icon name="print" className="h-4 w-4" />
-            {t('booking.confirm.print')}
-          </Button>
-          {calendarStart && (
-            <Button variant="secondary" onClick={addToCalendar}>
-              <Icon name="calendar" className="h-4 w-4" />
-              {t('booking.confirm.addToCalendar')}
-            </Button>
-          )}
+        {/* ============ Next steps + actions ============ */}
+        <div className="mt-4 grid gap-4 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6 print:hidden">
+          <motion.section {...fadeUp(0.3)} aria-labelledby="next-title" className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-7 dark:border-white/10 dark:bg-ink-900">
+            <h2 id="next-title" className="text-[20px] font-semibold tracking-tight text-ink dark:text-white">{t('booking.confirm.nextTitle')}</h2>
+            <ol className="mt-5">
+              {nextSteps.map((s, i) => (
+                <li key={s.icon} className="relative flex gap-4">
+                  <div className="flex flex-col items-center">
+                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${i === 0 ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'bg-slate-100 text-ink dark:bg-white/10 dark:text-white'}`}>
+                      <Icon name={s.icon} className="h-[18px] w-[18px]" />
+                    </span>
+                    {i < nextSteps.length - 1 && <span className="my-1.5 w-px flex-1 bg-slate-200 dark:bg-white/10" aria-hidden="true" />}
+                  </div>
+                  <div className={`min-w-0 ${i < nextSteps.length - 1 ? 'pb-6' : ''}`}>
+                    <p className="pt-2 text-[15px] font-semibold text-ink dark:text-white">{s.title}</p>
+                    <p className="mt-0.5 break-words text-sm leading-relaxed text-slate-500 dark:text-slate-400">{s.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </motion.section>
+
+          <motion.aside {...fadeUp(0.36)} aria-label={t('booking.confirm.actionsTitle')} className="flex flex-col gap-3">
+            <h2 className="px-1 text-[13px] font-semibold text-slate-500 dark:text-slate-400 lg:pt-1">{t('booking.confirm.actionsTitle')}</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              {calendarStart && (
+                <ActionTile icon="calendar" title={t('booking.confirm.addToCalendar')} hint={t('booking.confirm.calendarHint')} onClick={addToCalendar} />
+              )}
+              <ActionTile icon="print" title={t('booking.confirm.print')} hint={t('booking.confirm.printHint')} onClick={() => window.print()} />
+            </div>
+            <Link
+              to="/"
+              className={`mt-1 inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-brand px-6 text-base font-semibold text-white no-underline shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_10px_24px_-12px_rgba(47,91,255,0.6)] transition-colors hover:bg-brand-600 active:bg-brand-700 ${linkFocus} ${pressable}`}
+            >
+              {t('reservationConfirmation.backToHome')}
+              <Icon name="arrowR" className="h-4 w-4" strokeWidth={2} />
+            </Link>
+          </motion.aside>
         </div>
-        <Link to="/" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-semibold text-white no-underline shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_1px_2px_rgba(16,24,40,0.15)] transition-colors hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink">
-          {t('reservationConfirmation.backToHome')}
-          <Icon name="arrowR" className="h-4 w-4" />
-        </Link>
       </div>
-    </>
+    </PageShell>
   )
 }
 

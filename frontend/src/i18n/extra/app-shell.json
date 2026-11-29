@@ -1,0 +1,4 @@
+{
+  "en": { "shell": { "home": "Home", "locations": "Locations", "search": "Search", "help": "Help", "more": "More", "back": "Back" } },
+  "tr": { "shell": { "home": "Ana sayfa", "locations": "Ofisler", "search": "Ara", "help": "Yardım", "more": "Menü", "back": "Geri" } }
+}

@@ -68,7 +68,7 @@ const CookieConsent = () => {
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 100, opacity: 0 }}
-        className="fixed bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 z-[9999] max-w-4xl mx-auto"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 right-4 lg:bottom-6 sm:left-6 sm:right-6 z-[9999] max-w-4xl mx-auto"
       >
         <div className="bg-white/90 backdrop-blur-xl border border-gray-100 shadow-2xl rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6">
           <div className="flex-1 text-center md:text-left">

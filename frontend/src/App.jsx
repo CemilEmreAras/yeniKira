@@ -8,6 +8,7 @@ import ScrollToTop from './components/ScrollToTop'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import CookieConsent from './components/CookieConsent'
+import { isBookingRoute, showBottomNav } from './components/appShell'
 // import WhatsAppButton from './components/WhatsAppButton'
 import './App.css'
 
@@ -32,11 +33,13 @@ const NotFound = lazy(() => import('./pages/NotFound'))
 function AnimatedAppContent() {
   const location = useLocation()
   const isHome = location.pathname === '/'
+  const booking = isBookingRoute(location.pathname)
+  const tabBar = showBottomNav(location.pathname)
 
   return (
-    <div className="App">
+    <div className={`App ${tabBar ? 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
       <Header />
-      <main className={`relative w-full ${isHome ? '' : 'pt-[73px]'}`}>
+      <main className={`relative w-full ${isHome ? '' : booking ? 'lg:pt-[73px]' : 'pt-[73px]'}`}>
         <Suspense
           fallback={
             <div className="flex items-center justify-center min-h-[60vh]">

@@ -278,3 +278,117 @@ export function CarStage({ src, alt, className = '', onError, children }) {
 export function Skeleton({ className = '' }) {
   return <span className={`block animate-pulse rounded-lg bg-slate-200/80 dark:bg-white/10 ${className}`} />
 }
+
+/* =====================================================================
+ * v2 — "Bold & app-like" additions (see BOOKING.md § v2)
+ * ===================================================================== */
+
+/** Per-class colour personality. Soft, photo-friendly stage tints + a matching accent dot. */
+export const CLASS_TONES = {
+  economy: { stage: 'from-[#FFF4E6] to-[#FBE7CF]', dot: 'bg-amber-500', text: 'text-amber-800', chip: 'bg-amber-100/80 text-amber-900' },
+  compact: { stage: 'from-[#EAF2FF] to-[#D8E6FF]', dot: 'bg-brand', text: 'text-brand-700', chip: 'bg-brand-100/80 text-brand-800' },
+  sedan: { stage: 'from-[#EEF0F4] to-[#DFE3EA]', dot: 'bg-slate-500', text: 'text-slate-700', chip: 'bg-slate-200/80 text-slate-800' },
+  suv: { stage: 'from-[#E8F5EE] to-[#D3ECDF]', dot: 'bg-emerald-600', text: 'text-emerald-800', chip: 'bg-emerald-100/80 text-emerald-900' },
+  premium: { stage: 'from-[#F3EEE6] to-[#E6DCCB]', dot: 'bg-[#9A7B4F]', text: 'text-[#6B5232]', chip: 'bg-[#EADFCB] text-[#5A4428]' },
+  van: { stage: 'from-[#F1ECFB] to-[#E2D8F6]', dot: 'bg-violet-500', text: 'text-violet-800', chip: 'bg-violet-100/80 text-violet-900' },
+}
+/** Map any category label (EN/TR, any case) to a tone key. */
+export function toneFor(category = '') {
+  const c = String(category).toLowerCase()
+  if (/prem|lux|l[üu]ks|exec/.test(c)) return CLASS_TONES.premium
+  if (/suv|4x4|jeep/.test(c)) return CLASS_TONES.suv
+  if (/van|mini ?van|minib|kombi|people/.test(c)) return CLASS_TONES.van
+  if (/compact|kompakt|orta|mid|intermediate|hatch/.test(c)) return CLASS_TONES.compact
+  if (/sedan|standard|full/.test(c)) return CLASS_TONES.sedan
+  return CLASS_TONES.economy
+}
+
+/** Tinted stage for a car photo. Car can "break out" of the bottom edge with `bleed`. */
+export function ToneStage({ src, alt, category, className = '', imgClassName = '', onError, children }) {
+  const tone = toneFor(category)
+  return (
+    <div className={`relative overflow-hidden bg-gradient-to-br ${tone.stage} dark:from-white/[0.06] dark:to-white/[0.02] ${className}`}>
+      {/* horizon line + floor shadow give the photo a place to stand */}
+      <span className="pointer-events-none absolute inset-x-0 bottom-[22%] h-px bg-black/[0.06]" />
+      <span className="pointer-events-none absolute inset-x-[14%] bottom-[16%] h-[9%] rounded-[50%] bg-black/15 blur-md" />
+      {src && <img src={src} alt={alt} loading="lazy" onError={onError} className={`relative h-full w-full object-contain p-3 ${imgClassName}`} />}
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Dark band that continues the site header on booking pages (desktop + tablet).
+ * Content below can overlap it with a negative margin (e.g. `-mt-16`).
+ */
+export function TripBand({ children, className = '' }) {
+  return (
+    <div className={`relative overflow-hidden bg-ink text-white ${className}`}>
+      {/* faint road markings: a hand-drawn feel instead of generic blobs */}
+      <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-[0.07]" preserveAspectRatio="none" viewBox="0 0 1200 96" aria-hidden>
+        <path d="M0 70 H1200" stroke="#fff" strokeWidth="2" strokeDasharray="38 26" />
+        <path d="M0 92 H1200" stroke="#fff" strokeWidth="1" />
+      </svg>
+      <div className="relative">{children}</div>
+    </div>
+  )
+}
+
+/** Mobile app bar (replaces the site header on booking pages below lg). */
+export function AppBar({ title, subtitle, onBack, right, backLabel = "Back", className = "" }) {
+  return (
+    <div className={`sticky top-0 z-40 border-b border-white/10 bg-ink/95 pt-[env(safe-area-inset-top)] text-white backdrop-blur-xl lg:hidden ${className}`}>
+      <div className="flex h-14 items-center gap-2 px-2">
+        {onBack ? (
+          <button type="button" onClick={onBack} aria-label={backLabel} className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-90 active:bg-white/10">
+            <Icon name="arrowL" className="h-5 w-5" strokeWidth={2} />
+          </button>
+        ) : <span className="w-2" />}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold leading-tight">{title}</p>
+          {subtitle && <p className="truncate text-xs text-white/60">{subtitle}</p>}
+        </div>
+        {right && <div className="flex shrink-0 items-center gap-1 pr-1">{right}</div>}
+      </div>
+    </div>
+  )
+}
+
+/** Bottom sheet with grab handle and drag-to-dismiss (mobile); centred dialog look on ≥sm. */
+export function Sheet({ open, onClose, title, children, footer, labelledBy = 'sheet-title' }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-[10060]" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" onClick={onClose} />
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 420, damping: 40 }}
+            drag="y"
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, info) => { if (info.offset.y > 120 || info.velocity.y > 600) onClose?.() }}
+            className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col rounded-t-[28px] bg-white shadow-[0_-20px_60px_-20px_rgba(7,11,23,0.4)] dark:bg-ink-900"
+          >
+            <div className="flex justify-center pb-1 pt-3"><span className="h-1.5 w-10 rounded-full bg-slate-300 dark:bg-white/20" /></div>
+            {title && (
+              <div className="flex items-center justify-between px-5 pb-3 pt-1">
+                <h2 id={labelledBy} className="text-lg font-semibold tracking-tight text-ink dark:text-white">{title}</h2>
+                <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600 transition active:scale-90 dark:bg-white/10 dark:text-white">
+                  <Icon name="x" className="h-4 w-4" strokeWidth={2} />
+                </button>
+              </div>
+            )}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
+            {footer && <div className="border-t border-slate-100 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-white/10">{footer}</div>}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** Tap feedback for app-like touch targets. Append to clickable cards/buttons. */
+export const pressable = 'transition-transform duration-150 active:scale-[0.985]'

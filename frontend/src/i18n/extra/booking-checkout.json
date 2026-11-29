@@ -41,11 +41,15 @@
             "roadside": "24/7 roadside assistance and towing"
           },
           "warningTitle": "You're renting without damage cover",
-          "warningCta": "Add full protection"
+          "warningCta": "Add full protection",
+          "selected": "Selected",
+          "choose": "Choose this cover"
         },
         "extras": {
           "title": "Extras",
-          "subtitle": "Prices are for your whole rental."
+          "subtitle": "Prices are for your whole rental.",
+          "add": "Add",
+          "added": "Added"
         },
         "driver": {
           "title": "Driver details",
@@ -97,12 +101,18 @@
           "forDays_other": "for {{count}} days",
           "payNow": "Pay now",
           "payAtPickup": "Pay at pickup",
-          "view": "View summary"
+          "view": "View summary",
+          "details": "Details",
+          "allIn": "taxes and fees included"
         },
         "help": {
           "title": "Questions before you book?",
           "body": "Our team is happy to help with anything about your rental.",
           "contact": "Contact us"
+        },
+        "back": "Back",
+        "band": {
+          "almost": "Almost there"
         }
       }
     }
@@ -149,11 +159,15 @@
             "roadside": "7/24 yol yardımı ve çekici"
           },
           "warningTitle": "Hasar güvencesi olmadan kiralıyorsunuz",
-          "warningCta": "Tam güvence ekle"
+          "warningCta": "Tam güvence ekle",
+          "selected": "Seçildi",
+          "choose": "Bu güvenceyi seç"
         },
         "extras": {
           "title": "Ekstralar",
-          "subtitle": "Fiyatlar kiralamanın tamamı içindir."
+          "subtitle": "Fiyatlar kiralamanın tamamı içindir.",
+          "add": "Ekle",
+          "added": "Eklendi"
         },
         "driver": {
           "title": "Sürücü bilgileri",
@@ -205,12 +219,18 @@
           "forDays_other": "{{count}} gün için",
           "payNow": "Şimdi ödenecek",
           "payAtPickup": "Teslimde ödenecek",
-          "view": "Özeti gör"
+          "view": "Özeti gör",
+          "details": "Detaylar",
+          "allIn": "vergiler ve ücretler dahil"
         },
         "help": {
           "title": "Rezervasyon öncesi sorunuz mu var?",
           "body": "Kiralamanızla ilgili her konuda ekibimiz yardımcı olur.",
           "contact": "Bize ulaşın"
+        },
+        "back": "Geri",
+        "band": {
+          "almost": "Az kaldı"
         }
       }
     }

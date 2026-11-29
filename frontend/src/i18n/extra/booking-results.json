@@ -52,6 +52,12 @@
           "title": "No cars match your filters",
           "body": "Remove a filter or two to see more options.",
           "action": "Clear filters"
+        },
+        "appTitle": "Available cars",
+        "pickupReturn": "Pickup & return",
+        "badge": {
+          "bestPrice": "Best price",
+          "mostSpace": "Most space"
         }
       }
     }
@@ -109,6 +115,12 @@
           "title": "Filtrelerinize uyan araç yok",
           "body": "Daha fazla seçenek görmek için bir iki filtreyi kaldırın.",
           "action": "Filtreleri temizle"
+        },
+        "appTitle": "Müsait araçlar",
+        "pickupReturn": "Alış ve iade noktası",
+        "badge": {
+          "bestPrice": "En iyi fiyat",
+          "mostSpace": "En geniş"
         }
       }
     }

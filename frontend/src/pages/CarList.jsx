@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { getCars, getLocations } from '../services/api'
-import { Icon, Price, Card, Badge, Button, Segmented, CheckDot, CarStage, Skeleton } from '../components/booking/kit'
+import { Icon, Price, Badge, Button, Segmented, CheckDot, Skeleton, ToneStage, toneFor, TripBand, AppBar, Sheet, pressable } from '../components/booking/kit'
 import { useCurrency } from '../context/CurrencyContext'
 import SEO from '../components/SEO'
 
@@ -547,6 +547,11 @@ function CarList() {
     el.focus({ preventScroll: true })
   }
 
+  const handleBack = () => {
+    if (window.history.length <= 1) navigate('/')
+    else navigate(-1)
+  }
+
   const SEOBlock = (
     <SEO
       title={t('seo.cars.title')}
@@ -555,56 +560,84 @@ function CarList() {
     />
   )
 
-  /* Search summary: one quiet sticky bar (desktop only) */
-  const summaryBar = (
-    <div className="border-b border-slate-200/80 bg-white dark:border-white/10 dark:bg-ink-900 lg:sticky lg:top-[73px] lg:z-30">
-      <div className="mx-auto flex max-w-[1200px] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:gap-6">
-          <p className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink dark:text-white">
-            <Icon name="pin" className="h-4 w-4 shrink-0 text-slate-400" />
-            <span className="sr-only">{t('booking.results.pickup')}: </span>
-            <span className="truncate" title={pickupLocationName || undefined}>{pickupLocationName || '—'}</span>
-            {dropoffDiffers && (
-              <>
-                <Icon name="arrowR" className="h-4 w-4 shrink-0 text-slate-400" />
-                <span className="sr-only">{t('booking.results.return')}: </span>
-                <span className="truncate" title={dropoffLocationName}>{dropoffLocationName}</span>
-              </>
-            )}
-          </p>
-          <p className="flex min-w-0 items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-            <Icon name="calendar" className="h-4 w-4 shrink-0 text-slate-400" />
-            <span className="truncate tabular-nums">
-              {formatTripDate(pickupDate)}, {formatTime(pickupTime)}
-              <span className="px-1.5 text-slate-400" aria-hidden>–</span>
-              <span className="sr-only">{t('booking.results.return')}: </span>
-              {formatTripDate(dropoffDate)}, {formatTime(dropoffTime)}
-            </span>
-            <span className="shrink-0 text-slate-400" aria-hidden>·</span>
-            <span className="shrink-0 whitespace-nowrap tabular-nums">{t('booking.results.days', { count: days })}</span>
-          </p>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
+  const tripSubtitle = `${formatTripDate(pickupDate)} – ${formatTripDate(dropoffDate)} · ${t('booking.results.days', { count: days })}`
+
+  /* Mobile / tablet: app bar replaces the site header */
+  const appBar = (
+    <AppBar
+      title={pickupLocationName || t('booking.results.appTitle')}
+      subtitle={tripSubtitle}
+      onBack={handleBack}
+      right={(
+        <button
+          type="button"
           onClick={() => navigate('/')}
-          className="shrink-0"
           aria-label={t('booking.results.editSearch')}
+          className="grid h-11 w-11 place-items-center rounded-full transition active:scale-90 active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
-          <Icon name="edit" className="h-4 w-4" />
-          <span className="hidden sm:inline">{t('booking.results.editSearch')}</span>
-        </Button>
+          <Icon name="edit" className="h-5 w-5" strokeWidth={1.9} />
+        </button>
+      )}
+    />
+  )
+
+  /* Desktop: dark trip band continues the site header; results overlap it */
+  const tripBand = (
+    <TripBand className="hidden lg:block">
+      <div className="mx-auto max-w-[1200px] px-8 pb-32 pt-10 xl:pt-12">
+        <div className="flex items-end justify-between gap-10">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 text-[13px] font-medium text-white/55">
+              <Icon name="pin" className="h-4 w-4 shrink-0" />
+              {dropoffDiffers
+                ? `${t('booking.results.pickup')} · ${t('booking.results.return')}`
+                : t('booking.results.pickupReturn')}
+            </p>
+            <p className="mt-2 flex min-w-0 items-center gap-4 text-[40px] font-bold leading-[1.08] tracking-[-0.025em] xl:text-[44px]">
+              <span className="min-w-0 truncate" title={pickupLocationName || undefined}>
+                {pickupLocationName || t('booking.results.appTitle')}
+              </span>
+              {dropoffDiffers && (
+                <>
+                  <Icon name="arrowR" className="h-7 w-7 shrink-0 text-white/35" strokeWidth={2} />
+                  <span className="sr-only">{t('booking.results.return')}: </span>
+                  <span className="min-w-0 truncate" title={dropoffLocationName}>{dropoffLocationName}</span>
+                </>
+              )}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <TripDate label={t('booking.results.pickup')} date={formatTripDate(pickupDate)} time={formatTime(pickupTime)} />
+              <span className="flex items-center gap-3">
+                <span className="h-px w-8 bg-white/25 xl:w-12" aria-hidden />
+                <span className="whitespace-nowrap rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] font-semibold tabular-nums text-white ring-1 ring-inset ring-white/15">
+                  {t('booking.results.days', { count: days })}
+                </span>
+                <Icon name="arrowR" className="h-4 w-4 text-white/35" />
+              </span>
+              <TripDate label={t('booking.results.return')} date={formatTripDate(dropoffDate)} time={formatTime(dropoffTime)} />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className={`inline-flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-white px-5 text-[15px] font-semibold text-ink hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${pressable}`}
+          >
+            <Icon name="edit" className="h-4 w-4" strokeWidth={1.9} />
+            {t('booking.results.editSearch')}
+          </button>
+        </div>
       </div>
-    </div>
+    </TripBand>
   )
 
   const pageShell = (children) => (
     <>
       {SEOBlock}
       <div className="min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-700 dark:bg-ink dark:text-slate-200">
-        {summaryBar}
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+        {appBar}
+        {tripBand}
+        <div className="relative mx-auto max-w-[1200px] px-4 pb-12 sm:px-6 lg:-mt-24 lg:px-8 lg:pb-20">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[272px_minmax(0,1fr)] xl:gap-8">
             {children}
           </div>
         </div>
@@ -616,25 +649,32 @@ function CarList() {
     return pageShell(
       <>
         <aside className="hidden lg:block" aria-hidden>
-          <Skeleton className="h-5 w-20" />
-          <div className="mt-6 space-y-3">
-            {[0, 1].map(i => <Skeleton key={i} className="h-5 w-full" />)}
-          </div>
-          <div className="mt-8 space-y-3">
-            {[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="h-5 w-full" />)}
+          <div className={`${surfaceClass} p-5`}>
+            <Skeleton className="h-6 w-24" />
+            <div className="mt-6 space-y-3">
+              {[0, 1].map(i => <Skeleton key={i} className="h-5 w-full" />)}
+            </div>
+            <div className="mt-8 space-y-3">
+              {[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="h-5 w-full" />)}
+            </div>
           </div>
         </aside>
-        <main className="flex min-w-0 flex-col gap-4" aria-busy="true">
+        <main className="flex min-w-0 flex-col gap-3 lg:gap-5" aria-busy="true">
           <p className="sr-only" role="status">{t('booking.results.loading')}</p>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between" aria-hidden>
-            <div>
-              <Skeleton className="h-8 w-56" />
-              <Skeleton className="mt-2 h-4 w-44" />
+          <div className={`pt-5 ${headerCardClass}`} aria-hidden>
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <Skeleton className="h-8 w-60" />
+                <Skeleton className="mt-2 h-4 w-44" />
+              </div>
+              <Skeleton className="hidden h-10 w-80 rounded-xl lg:block" />
             </div>
-            <Skeleton className="h-10 w-full rounded-xl sm:w-80" />
+            <div className="-mx-4 mt-4 flex gap-2 overflow-hidden px-4 sm:-mx-6 sm:px-6 lg:hidden">
+              {[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="h-11 w-24 shrink-0 rounded-full" />)}
+            </div>
           </div>
-          <div className="mt-2 flex flex-col gap-4">
-            {[0, 1, 2, 3].map(i => <RowSkeleton key={i} />)}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-1 lg:gap-5">
+            {[0, 1, 2, 3].map(i => <CardSkeleton key={i} />)}
           </div>
         </main>
       </>
@@ -645,13 +685,13 @@ function CarList() {
   const renderFilterPanel = (idPrefix, withHeading = true) => (
     <div>
       {withHeading && (
-        <div className="mb-2 flex h-8 items-center justify-between">
-          <h2 className="text-[17px] font-semibold tracking-tight text-ink dark:text-white">{t('booking.results.filters')}</h2>
+        <div className="mb-1 flex h-9 items-center justify-between">
+          <h2 className="text-lg font-bold tracking-tight text-ink dark:text-white">{t('booking.results.filters')}</h2>
           {activeFilterCount > 0 && (
             <button
               type="button"
               onClick={handleResetFilters}
-              className="rounded-md text-[13px] font-medium text-slate-600 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-ink hover:decoration-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-300 dark:hover:text-white"
+              className="rounded-md text-[13px] font-semibold text-slate-600 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-ink hover:decoration-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-300 dark:hover:text-white"
             >
               {t('booking.results.clearAll')}
             </button>
@@ -701,6 +741,7 @@ function CarList() {
             count={categoryCounts[category] || 0}
             checked={filters.category.includes(category)}
             onChange={() => handleFilterChange('category', category)}
+            dot={toneFor(`${category} ${getCategoryLabel(category)}`).dot}
           />
         ))}
       </FilterGroup>
@@ -713,127 +754,137 @@ function CarList() {
     <>
       {/* Desktop filters */}
       <aside className="hidden lg:block" aria-label={t('booking.results.filters')}>
-        <div className="lg:sticky lg:top-[150px]">
+        <div className={`${surfaceClass} sticky top-[89px] max-h-[calc(100vh-105px)] overflow-y-auto overscroll-contain px-5 pb-2 pt-4 [scrollbar-width:thin]`}>
           {renderFilterPanel('desk')}
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-col gap-4">
-        {/* Toolbar */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink dark:text-white" aria-live="polite">
-              <span className="tabular-nums">{t('booking.results.title', { count: cars.length })}</span>
-              <span className="sr-only"> · {t('seo.cars.h1', { location: pickupLocationName || t('common.global') })}</span>
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('booking.results.note')}</p>
-          </div>
-          <div
-            role="group"
-            aria-label={t('booking.results.sortLabel')}
-            className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
-          >
-            <Segmented
-              value={currentSort}
-              onChange={handleSortChange}
-              options={sortOptions}
-              layoutId="results-sort"
-            />
-          </div>
-        </div>
-
-        {/* Mobile: filters button + category quick filter */}
-        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setSheetOpen(true)}
-            className="shrink-0"
-            aria-haspopup="dialog"
-          >
-            <Icon name="filter" className="h-4 w-4" />
-            {t('booking.results.filters')}
-            {activeFilterCount > 0 && (
-              <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-ink px-1.5 text-[11px] font-semibold tabular-nums text-white dark:bg-white dark:text-ink">
-                {activeFilterCount}
-              </span>
-            )}
-          </Button>
-          <span className="h-6 w-px shrink-0 bg-slate-200 dark:bg-white/10" aria-hidden />
-          {['ALL', ...availableCategories].map(cat => {
-            const isSelected = cat === 'ALL'
-              ? (!filters.category || filters.category.length === 0)
-              : (filters.category && filters.category.includes(cat))
-            const count = categoryCounts[cat] || 0
-            if (count === 0 && cat !== 'ALL') return null
-            return (
-              <button
-                key={cat}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => handleSelectCategoryPill(cat)}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink ${
-                  isSelected
-                    ? 'bg-ink text-white dark:bg-white dark:text-ink'
-                    : 'bg-white text-slate-700 ring-1 ring-inset ring-slate-200 hover:ring-slate-300 dark:bg-white/5 dark:text-slate-200 dark:ring-white/10'
-                }`}
-              >
-                {getCategoryLabel(cat)}
-                <span className={`tabular-nums ${isSelected ? 'text-white/60 dark:text-ink/50' : 'text-slate-400'}`}>{count}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Quick picks (client-side, from the visible list) */}
-        {quickPicks && (
-          <div className={`grid gap-3 ${quickPicks.roomiest ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
-            <QuickPick
-              label={t('booking.results.pick.cheapest')}
-              icon="tag"
-              name={quickPicks.cheapest.name}
-              price={quickPicks.cheapest.price}
-              symbol={currencySymbol}
-              onClick={() => scrollToCar(quickPicks.cheapest.id)}
-              ariaLabel={t('booking.results.pick.jump', { name: quickPicks.cheapest.name })}
-            />
-            {quickPicks.roomiest && (
-              <QuickPick
-                label={t('booking.results.pick.roomiest')}
-                icon="bag"
-                name={quickPicks.roomiest.name}
-                price={quickPicks.roomiest.price}
-                symbol={currencySymbol}
-                onClick={() => scrollToCar(quickPicks.roomiest.id)}
-                ariaLabel={t('booking.results.pick.jump', { name: quickPicks.roomiest.name })}
+      <main className="flex min-w-0 flex-col gap-3 lg:gap-5">
+        {/* Headline + sort + quick picks (bare on mobile, a card on desktop) */}
+        <section className={`pt-5 ${headerCardClass}`}>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink dark:text-white sm:text-[32px] lg:text-[28px]" aria-live="polite">
+                <span className="tabular-nums">{t('booking.results.title', { count: cars.length })}</span>
+                <span className="sr-only"> · {t('seo.cars.h1', { location: pickupLocationName || t('common.global') })}</span>
+              </h1>
+              <p className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
+                <Icon name="shield" className="h-4 w-4 shrink-0 text-slate-400" />
+                {t('booking.results.note')}
+              </p>
+            </div>
+            <div role="group" aria-label={t('booking.results.sortLabel')} className="hidden shrink-0 lg:block">
+              <Segmented
+                value={currentSort}
+                onChange={handleSortChange}
+                options={sortOptions}
+                layoutId="results-sort"
               />
-            )}
+            </div>
           </div>
-        )}
+
+          {/* Mobile / tablet: one snap-scrolling chip row for filters, sort and classes */}
+          <div className="-mx-4 mt-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:hidden [&::-webkit-scrollbar]:hidden">
+            <Chip
+              selected={activeFilterCount > 0}
+              onClick={() => setSheetOpen(true)}
+              aria-haspopup="dialog"
+            >
+              <Icon name="filter" className="h-4 w-4" strokeWidth={2} />
+              {t('booking.results.filters')}
+              {activeFilterCount > 0 && (
+                <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-white px-1.5 text-[11px] font-bold tabular-nums text-ink dark:bg-ink dark:text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Chip>
+            <ChipDivider />
+            <div role="group" aria-label={t('booking.results.sortLabel')} className="flex shrink-0 gap-2">
+              {sortOptions.map(opt => (
+                <Chip
+                  key={opt.value}
+                  selected={currentSort === opt.value}
+                  onClick={() => handleSortChange(opt.value)}
+                >
+                  {opt.label}
+                </Chip>
+              ))}
+            </div>
+            {availableCategories.length > 0 && <ChipDivider />}
+            {availableCategories.length > 0 && ['ALL', ...availableCategories].map(cat => {
+              const isSelected = cat === 'ALL'
+                ? (!filters.category || filters.category.length === 0)
+                : (filters.category && filters.category.includes(cat))
+              const count = categoryCounts[cat] || 0
+              if (count === 0 && cat !== 'ALL') return null
+              return (
+                <Chip key={cat} selected={isSelected} onClick={() => handleSelectCategoryPill(cat)}>
+                  {cat !== 'ALL' && (
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${toneFor(`${cat} ${getCategoryLabel(cat)}`).dot}`} aria-hidden />
+                  )}
+                  {getCategoryLabel(cat)}
+                  <span className={`tabular-nums font-medium ${isSelected ? 'text-white/60 dark:text-ink/50' : 'text-slate-400'}`}>{count}</span>
+                </Chip>
+              )
+            })}
+          </div>
+
+          {/* Quick picks (client-side, from the visible list) */}
+          {quickPicks && (
+            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 lg:mt-5">
+              <QuickPick
+                label={t('booking.results.pick.cheapest')}
+                icon="tag"
+                strong
+                name={quickPicks.cheapest.name}
+                price={quickPicks.cheapest.price}
+                symbol={currencySymbol}
+                onClick={() => scrollToCar(quickPicks.cheapest.id)}
+                ariaLabel={t('booking.results.pick.jump', { name: quickPicks.cheapest.name })}
+              />
+              {quickPicks.roomiest && (
+                <QuickPick
+                  label={t('booking.results.pick.roomiest')}
+                  icon="bag"
+                  name={quickPicks.roomiest.name}
+                  price={quickPicks.roomiest.price}
+                  symbol={currencySymbol}
+                  onClick={() => scrollToCar(quickPicks.roomiest.id)}
+                  ariaLabel={t('booking.results.pick.jump', { name: quickPicks.roomiest.name })}
+                />
+              )}
+            </div>
+          )}
+        </section>
 
         {/* Car listings */}
         {cars.length === 0 ? (
-          <Card className="px-6 py-12 text-center sm:py-16">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300">
-              <Icon name={filteredOut ? 'filter' : 'calendar'} className="h-5 w-5" />
+          <div className={`${surfaceClass} px-6 py-12 text-center sm:py-16`}>
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-ink dark:bg-white/10 dark:text-white">
+              <Icon name={filteredOut ? 'filter' : 'calendar'} className="h-7 w-7" strokeWidth={1.8} />
             </span>
-            <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-ink dark:text-white">
+            <h2 className="mt-5 text-[22px] font-bold tracking-tight text-ink dark:text-white">
               {filteredOut ? t('booking.results.filtered.title') : t('booking.results.empty.title')}
             </h2>
-            <p className="mx-auto mt-1.5 max-w-sm text-[15px] text-slate-500 dark:text-slate-400">
+            <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-slate-500 dark:text-slate-400">
               {filteredOut ? t('booking.results.filtered.body') : t('booking.results.empty.body')}
             </p>
-            <div className="mt-6">
+            <div className="mt-7">
               {filteredOut ? (
-                <Button variant="secondary" onClick={handleResetFilters}>{t('booking.results.filtered.action')}</Button>
+                <Button variant="dark" size="lg" onClick={handleResetFilters} className={`rounded-2xl ${pressable}`}>
+                  {t('booking.results.filtered.action')}
+                </Button>
               ) : (
-                <Button variant="primary" onClick={() => navigate('/')}>{t('booking.results.editSearch')}</Button>
+                <Button variant="primary" size="lg" onClick={() => navigate('/')} className={`rounded-2xl ${pressable}`}>
+                  <Icon name="edit" className="h-4 w-4" strokeWidth={1.9} />
+                  {t('booking.results.editSearch')}
+                </Button>
               )}
             </div>
-          </Card>
+          </div>
         ) : (
-          <ul className="flex flex-col gap-4" aria-label={t('booking.results.title', { count: cars.length })}>
-            <AnimatePresence initial={false} mode="popLayout">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-1 lg:gap-5" aria-label={t('booking.results.title', { count: cars.length })}>
+            <AnimatePresence mode="popLayout">
               {cars.map((car, index) => {
                 const totalPrice = car.totalPrice || car.Total_Rental || car.total_Rental || 0
                 const pricePerDay = car.pricePerDay || car.Daily_Rental || car.daily_Rental || 0
@@ -912,26 +963,41 @@ function CarList() {
                 const cardKey = car._id || car.externalId || index
                 const imageFallback = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5BcmHDpyBSZXNtaTwvdGV4dD48L3N2Zz4='
 
+                /* UI only: class tone + quick-pick ribbons */
+                const toneKey = `${categoryRaw} ${categoryTag}`
+                const tone = toneFor(toneKey)
+                const isCheapest = quickPicks?.cheapest?.id === `car-${cardKey}`
+                const isRoomiest = quickPicks?.roomiest?.id === `car-${cardKey}`
+                const stagger = !reduceMotion && index < 6
+
                 return (
                   <motion.li
                     layout={reduceMotion ? false : 'position'}
                     key={cardKey}
                     id={`car-${cardKey}`}
                     tabIndex={-1}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
+                    initial={reduceMotion ? false : (stagger ? { opacity: 0, y: 14 } : { opacity: 0 })}
+                    animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                    transition={{ duration: 0.2, ease: 'easeOut', layout: { duration: 0.25, ease: [0.2, 0, 0, 1] } }}
-                    className={`${cardClass} scroll-mt-40 overflow-hidden transition-colors hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:hover:border-white/20 dark:focus-visible:ring-offset-ink md:grid md:grid-cols-[200px_minmax(0,1fr)_188px] xl:grid-cols-[256px_minmax(0,1fr)_212px]`}
+                    transition={{
+                      duration: 0.25,
+                      ease: [0.2, 0, 0, 1],
+                      delay: stagger ? index * 0.04 : 0,
+                      layout: { duration: 0.25, ease: [0.2, 0, 0, 1] }
+                    }}
+                    className="scroll-mt-24 rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink lg:scroll-mt-28"
                   >
-                    <article className="contents" aria-label={carName || undefined}>
+                    <article
+                      aria-label={carName || undefined}
+                      className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05),0_16px_40px_-32px_rgba(7,11,23,0.35)] ring-1 ring-slate-900/[0.06] transition-[transform,box-shadow] duration-300 ease-out dark:bg-ink-900 dark:ring-white/10 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:hover:-translate-y-0.5 lg:hover:shadow-[0_24px_60px_-30px_rgba(7,11,23,0.35)] xl:grid-cols-[288px_minmax(0,1fr)_236px]"
+                    >
                       {/* Image */}
-                      <div className="p-3 md:py-4 md:pl-4 md:pr-0">
-                        <CarStage className="aspect-[16/10] rounded-xl md:aspect-[4/3]">
+                      <div className="p-2 lg:row-span-2 lg:p-3 lg:pr-0 xl:row-span-1">
+                        <ToneStage category={toneKey} className="aspect-[16/9] rounded-[20px] lg:aspect-[4/3]">
                           <img
                             src={car.image || imageFallback}
                             alt={`${car.brand || car.Brand} ${car.model || car.Car_Name} - ${t('carList.bookNow')} - HW Rental`}
-                            className="absolute inset-0 h-full w-full object-contain p-3 mix-blend-multiply dark:mix-blend-normal"
+                            className="absolute inset-x-0 bottom-[13%] h-[70%] w-full object-contain object-bottom px-6 mix-blend-multiply transition-transform duration-500 ease-out dark:mix-blend-normal lg:px-5 lg:group-hover:translate-x-1"
                             loading={index < 2 ? "eager" : "lazy"}
                             fetchPriority={index < 2 ? "high" : "auto"}
                             decoding="async"
@@ -943,36 +1009,43 @@ function CarList() {
                               }
                             }}
                           />
-                          <Badge className="absolute left-2.5 top-2.5 !bg-white/95 ring-1 ring-inset ring-slate-900/5 dark:!bg-ink-800 dark:ring-white/10">
+                          <span className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tone.chip} dark:bg-white/10 dark:text-white`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} aria-hidden />
                             {categoryTag}
-                          </Badge>
-                        </CarStage>
+                          </span>
+                          {(isCheapest || isRoomiest) && (
+                            <span className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
+                              {isCheapest && <PickRibbon kind="price" label={t('booking.results.badge.bestPrice')} />}
+                              {isRoomiest && <PickRibbon kind="space" label={t('booking.results.badge.mostSpace')} />}
+                            </span>
+                          )}
+                        </ToneStage>
                       </div>
 
                       {/* Details */}
-                      <div className="min-w-0 px-4 pb-4 md:px-5 md:py-5">
-                        <h3 className="flex min-w-0 items-baseline gap-2">
-                          <span className="truncate text-[17px] font-semibold tracking-tight text-ink dark:text-white" title={carName}>
+                      <div className="flex min-w-0 flex-col px-4 pb-4 pt-2 lg:px-6 lg:pb-4 lg:pt-5 xl:pb-5">
+                        <h3 className="min-w-0">
+                          <span className="block truncate text-[20px] font-bold leading-tight tracking-[-0.015em] text-ink dark:text-white lg:text-[22px]" title={carName}>
                             {carName}
                           </span>
-                          <span className="shrink-0 text-[13px] text-slate-500 dark:text-slate-400">
+                          <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-slate-400">
                             {t('carList.orSimilar', 'veya benzeri')}
                           </span>
                         </h3>
 
-                        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] leading-5 text-slate-600 dark:text-slate-300">
+                        <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-2 text-[13px] font-medium leading-5 text-slate-700 dark:text-slate-200">
                           {specs.map((s) => (
                             <li key={s.icon} className="flex items-center gap-1.5 whitespace-nowrap">
-                              <Icon name={s.icon} className="h-4 w-4 shrink-0 text-slate-400" />
+                              <Icon name={s.icon} className="h-[18px] w-[18px] shrink-0 text-slate-400" />
                               {s.text}
                             </li>
                           ))}
                         </ul>
 
-                        <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1 text-[13px] leading-5 text-slate-700 dark:text-slate-200 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
+                        <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1.5 text-[13px] leading-5 text-slate-700 dark:text-slate-200 min-[420px]:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                           {included.map((item) => (
                             <li key={item} className="flex min-w-0 items-start gap-2">
-                              <Icon name="check" strokeWidth={2.2} className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                              <Icon name="check" strokeWidth={2.4} className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                               <span className="min-w-0">{item}</span>
                             </li>
                           ))}
@@ -981,31 +1054,31 @@ function CarList() {
                         <p className="mt-4 flex min-w-0 items-center gap-1.5 text-[13px] leading-5 text-slate-500 dark:text-slate-400">
                           <Icon name="pin" className="h-4 w-4 shrink-0 text-slate-400" />
                           <span className="truncate">
-                            <span className="font-medium text-slate-700 dark:text-slate-200">{pickupLocationName || '—'}</span>
+                            <span className="font-semibold text-slate-700 dark:text-slate-200">{pickupLocationName || '—'}</span>
                             <span aria-hidden> · </span>
                             {t('carList.freeShuttle')}
                           </span>
                         </p>
 
                         <div className="mt-3 flex flex-wrap gap-1.5">
-                          <Badge tone="positive" icon="check">{t('booking.results.freeCancellation')}</Badge>
+                          <Badge tone="positive" icon="check" className="rounded-full px-2.5 py-1">{t('booking.results.freeCancellation')}</Badge>
                           {isZeroDeposit ? (
-                            <Badge tone="positive">{t('booking.results.noDeposit')}</Badge>
+                            <Badge tone="positive" className="rounded-full px-2.5 py-1">{t('booking.results.noDeposit')}</Badge>
                           ) : (
-                            <Badge tone="neutral" icon="shield">
+                            <Badge tone="neutral" icon="shield" className="rounded-full px-2.5 py-1">
                               {t('booking.results.deposit')}
                               <span className="tabular-nums">{moneyText(depositValue)}</span>
                             </Badge>
                           )}
-                          <Badge tone="neutral" icon="fuel">{t('booking.results.fuelPolicy')}</Badge>
+                          <Badge tone="neutral" icon="fuel" className="rounded-full px-2.5 py-1">{t('booking.results.fuelPolicy')}</Badge>
                         </div>
                       </div>
 
                       {/* Price + action */}
-                      <div className="flex items-end justify-between gap-4 border-t border-slate-100 p-4 dark:border-white/10 md:flex-col md:items-stretch md:border-l md:border-t-0 md:p-5">
-                        <div className="min-w-0 md:text-right">
-                          <Price value={finalPrice} symbol={currencySymbol} size="xl" className="whitespace-nowrap md:text-[1.75rem] xl:text-[2rem]" />
-                          <p className="mt-1.5 text-[13px] text-slate-500 dark:text-slate-400">
+                      <div className="mx-4 mt-auto flex items-end justify-between gap-3 border-t border-slate-100 py-4 dark:border-white/10 lg:col-start-2 lg:mx-6 lg:mt-0 xl:col-start-auto xl:mx-0 xl:my-5 xl:flex-col xl:items-stretch xl:border-l xl:border-t-0 xl:px-6 xl:py-1">
+                        <div className="min-w-0 xl:text-right">
+                          <Price value={finalPrice} symbol={currencySymbol} size="xl" className="whitespace-nowrap max-[399px]:text-[1.75rem] xl:text-[2.25rem]" />
+                          <p className="mt-1.5 text-[13px] font-medium text-slate-600 dark:text-slate-300">
                             {t('booking.results.totalFor', { count: days })}
                           </p>
                           <p className="text-[13px] tabular-nums text-slate-500 dark:text-slate-400">
@@ -1013,7 +1086,7 @@ function CarList() {
                           </p>
                         </div>
 
-                        <div className="flex w-36 shrink-0 flex-col items-stretch gap-1 md:w-full">
+                        <div className="flex w-[124px] shrink-0 flex-col items-stretch gap-0.5 min-[400px]:w-[136px] sm:w-40 xl:w-full">
                           <Link
                             to={{
                               pathname: `/reservation/${car._id || car.externalId || car.rezId || car.carsParkId || 'unknown'}`,
@@ -1041,10 +1114,11 @@ function CarList() {
                             className={primaryLinkClass}
                           >
                             {t('booking.results.select')}
+                            <Icon name="arrowR" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={2.2} />
                           </Link>
                           <button
                             type="button"
-                            className="inline-flex h-8 items-center justify-center rounded-md px-2 text-[13px] font-medium text-slate-600 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-ink hover:decoration-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-300 dark:decoration-white/20 dark:hover:text-white"
+                            className="inline-flex h-9 items-center justify-center rounded-md px-2 text-[13px] font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-ink hover:decoration-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-slate-400 dark:decoration-white/20 dark:hover:text-white"
                             onClick={(e) => {
                               e.preventDefault()
                               const url = getRentalConditionsUrl()
@@ -1068,60 +1142,36 @@ function CarList() {
         )}
       </main>
 
-      {/* Mobile filter bottom-sheet */}
-      <AnimatePresence>
-        {sheetOpen && (
-          <div className="fixed inset-0 z-[10020] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="results-sheet-title">
-            <motion.div
-              className="absolute inset-0 bg-ink/40"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setSheetOpen(false)}
-            />
-            <motion.div
-              className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-2xl bg-white text-slate-700 shadow-[0_-8px_24px_rgba(16,24,40,0.08)] dark:bg-ink-900 dark:text-slate-200"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.2, 0, 0, 1] }}
-              drag="y"
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={{ top: 0, bottom: 0.6 }}
-              onDragEnd={(_, info) => { if (info.offset.y > 120) setSheetOpen(false) }}
+      {/* Mobile filter sheet */}
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={t('booking.results.filters')}
+        labelledBy="results-sheet-title"
+        footer={(
+          <div className="flex gap-3">
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={handleResetFilters}
+              disabled={activeFilterCount === 0}
+              className={`rounded-2xl ${pressable}`}
             >
-              <div className="flex justify-center pt-2">
-                <span className="h-1 w-10 rounded-full bg-slate-300 dark:bg-white/20" aria-hidden />
-              </div>
-              <div className="flex items-center justify-between px-4 pb-1 pt-2">
-                <h2 id="results-sheet-title" className="text-[17px] font-semibold tracking-tight text-ink dark:text-white">
-                  {t('booking.results.filters')}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setSheetOpen(false)}
-                  aria-label={t('carlist.close')}
-                  className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:hover:bg-white/10 dark:hover:text-white"
-                >
-                  <Icon name="x" className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                {renderFilterPanel('sheet', false)}
-              </div>
-              <div className="flex gap-3 border-t border-slate-200 p-4 dark:border-white/10">
-                <Button variant="secondary" onClick={handleResetFilters} disabled={activeFilterCount === 0}>
-                  {t('booking.results.clearAll')}
-                </Button>
-                <Button variant="primary" onClick={() => setSheetOpen(false)} className="flex-1">
-                  {t('carlist.showResults', { count: cars.length })}
-                </Button>
-              </div>
-            </motion.div>
+              {t('booking.results.clearAll')}
+            </Button>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => setSheetOpen(false)}
+              className={`flex-1 rounded-2xl ${pressable}`}
+            >
+              {t('carlist.showResults', { count: cars.length })}
+            </Button>
           </div>
         )}
-      </AnimatePresence>
+      >
+        {renderFilterPanel('sheet', false)}
+      </Sheet>
     </>
   )
 }
@@ -1129,10 +1179,13 @@ function CarList() {
 /* ====================================================================
  * Presentational sub-components
  * ==================================================================== */
-const cardClass = 'rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:border-white/10 dark:bg-ink-900'
+const surfaceClass = 'rounded-3xl bg-white shadow-[0_24px_60px_-30px_rgba(7,11,23,0.35)] ring-1 ring-slate-900/[0.06] dark:bg-ink-900 dark:ring-white/10'
 
-// Mirrors kit <Button variant="primary"> for a router <Link>.
-const primaryLinkClass = 'inline-flex h-11 w-full items-center justify-center rounded-xl bg-brand px-5 text-[15px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_1px_2px_rgba(16,24,40,0.15)] transition-colors hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900'
+// Desktop: the results header sits in an overlapping card; on mobile it is bare on the page.
+const headerCardClass = 'lg:rounded-3xl lg:bg-white lg:p-6 lg:shadow-[0_24px_60px_-30px_rgba(7,11,23,0.35)] lg:ring-1 lg:ring-slate-900/[0.06] lg:dark:bg-ink-900 lg:dark:ring-white/10'
+
+// Mirrors kit <Button variant="primary"> for a router <Link>, app-sized.
+const primaryLinkClass = `inline-flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-brand px-4 text-[15px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_8px_20px_-10px_rgba(47,91,255,0.55)] hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900 ${pressable}`
 
 const formatMoney = (n) => {
   const v = Number.isFinite(Number(n)) ? Number(n) : 0
@@ -1149,19 +1202,71 @@ const tidyName = (raw) => raw
     : w))
   .join(' ')
 
+function TripDate({ label, date, time }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[12px] font-medium text-white/50">{label}</p>
+      <p className="mt-0.5 whitespace-nowrap text-xl font-semibold tabular-nums tracking-tight text-white xl:text-[22px]">
+        {date}
+        <span className="ml-2 font-medium text-white/55">{time}</span>
+      </p>
+    </div>
+  )
+}
+
+function Chip({ selected, onClick, children, className = '', ...rest }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`inline-flex h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink ${pressable} ${
+        selected
+          ? 'bg-ink text-white shadow-[0_6px_16px_-8px_rgba(7,11,23,0.6)] dark:bg-white dark:text-ink'
+          : 'bg-white text-slate-700 ring-1 ring-inset ring-slate-200 dark:bg-white/5 dark:text-slate-200 dark:ring-white/10'
+      } ${className}`}
+      {...rest}
+    >
+      {children}
+    </button>
+  )
+}
+
+function ChipDivider() {
+  return <span className="my-auto h-6 w-px shrink-0 bg-slate-200 dark:bg-white/10" aria-hidden />
+}
+
+function PickRibbon({ kind, label }) {
+  const isPrice = kind === 'price'
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full py-1 pl-2 pr-2.5 text-xs font-bold shadow-[0_6px_16px_-8px_rgba(7,11,23,0.5)] ${
+        isPrice
+          ? 'bg-ink text-white dark:bg-white dark:text-ink'
+          : 'bg-white text-ink ring-1 ring-inset ring-slate-900/10 dark:bg-ink-800 dark:text-white dark:ring-white/15'
+      }`}
+    >
+      <Icon name={isPrice ? 'tag' : 'bag'} className="h-3.5 w-3.5" strokeWidth={2.2} />
+      {label}
+    </span>
+  )
+}
+
 function FilterGroup({ title, open, onToggle, id, reduceMotion, children }) {
   return (
-    <section className="border-t border-slate-200/80 py-4 first:border-t-0 dark:border-white/10">
+    <section className="border-t border-slate-100 py-3.5 first:border-t-0 dark:border-white/10">
       <h3>
         <button
           type="button"
-          className="flex h-8 w-full items-center justify-between rounded-md text-left text-[15px] font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-white"
+          className="flex h-10 w-full items-center justify-between rounded-md text-left text-[15px] font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:text-white"
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={`${id}-panel`}
         >
           {title}
-          <Icon name="chevD" className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-100 dark:bg-white/10">
+            <Icon name="chevD" className={`h-4 w-4 text-slate-500 transition-transform duration-200 dark:text-slate-300 ${open ? 'rotate-180' : ''}`} strokeWidth={2} />
+          </span>
         </button>
       </h3>
       <AnimatePresence initial={false}>
@@ -1182,9 +1287,9 @@ function FilterGroup({ title, open, onToggle, id, reduceMotion, children }) {
   )
 }
 
-function FilterOption({ name, value, label, count, checked, onChange }) {
+function FilterOption({ name, value, label, count, checked, onChange, dot }) {
   return (
-    <label className="-mx-2 flex min-h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-slate-100/80 dark:hover:bg-white/[0.04]">
+    <label className="-mx-2 flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-slate-100/80 active:bg-slate-100 dark:hover:bg-white/[0.04]">
       <input
         type="checkbox"
         name={name}
@@ -1196,54 +1301,58 @@ function FilterOption({ name, value, label, count, checked, onChange }) {
       <span className="rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2 dark:peer-focus-visible:ring-offset-ink">
         <CheckDot checked={checked} />
       </span>
-      <span className="min-w-0 flex-1 truncate text-[15px] text-slate-700 dark:text-slate-200">{label}</span>
+      {dot && <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden />}
+      <span className={`min-w-0 flex-1 truncate text-[15px] ${checked ? 'font-semibold text-ink dark:text-white' : 'text-slate-700 dark:text-slate-200'}`}>{label}</span>
       {count != null && <span className="text-[13px] tabular-nums text-slate-400">{count}</span>}
     </label>
   )
 }
 
-function QuickPick({ label, icon, name, price, symbol, onClick, ariaLabel }) {
+function QuickPick({ label, icon, name, price, symbol, onClick, ariaLabel, strong = false }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`${cardClass} flex min-w-0 flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:hover:border-white/20 dark:focus-visible:ring-offset-ink sm:flex-row sm:items-center sm:justify-between sm:gap-4`}
+      className={`flex min-w-0 flex-col items-start gap-2 rounded-2xl bg-white p-3.5 text-left ring-1 ring-inset ring-slate-200 hover:ring-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:bg-white/[0.04] dark:ring-white/10 lg:bg-slate-50 lg:dark:bg-white/[0.04] sm:flex-row sm:items-center sm:gap-3 ${pressable}`}
     >
-      <span className="min-w-0 max-w-full">
-        <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-500 dark:text-slate-400">
-          <Icon name={icon} className="h-4 w-4 text-slate-400" />
-          {label}
-        </span>
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${strong ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'bg-white text-ink ring-1 ring-inset ring-slate-200 dark:bg-white/10 dark:text-white dark:ring-white/10'}`}>
+        <Icon name={icon} className="h-4 w-4" strokeWidth={2} />
+      </span>
+      <span className="min-w-0 max-w-full flex-1">
+        <span className="block text-[13px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
         <span className="mt-0.5 block truncate text-[15px] font-semibold text-ink dark:text-white">{name}</span>
       </span>
-      <Price value={price} symbol={symbol} size="md" className="shrink-0 whitespace-nowrap" />
+      <Price value={price} symbol={symbol} size="lg" className="shrink-0 whitespace-nowrap !text-xl" />
     </button>
   )
 }
 
-function RowSkeleton() {
+function CardSkeleton() {
   return (
-    <div className={`${cardClass} overflow-hidden md:grid md:grid-cols-[200px_minmax(0,1fr)_188px] xl:grid-cols-[256px_minmax(0,1fr)_212px]`} aria-hidden>
-      <div className="p-3 md:py-4 md:pl-4 md:pr-0">
-        <Skeleton className="aspect-[16/10] w-full rounded-xl md:aspect-[4/3]" />
+    <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-slate-900/[0.06] dark:bg-ink-900 dark:ring-white/10 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] xl:grid-cols-[288px_minmax(0,1fr)_236px]" aria-hidden>
+      <div className="p-2 lg:row-span-2 lg:p-3 lg:pr-0 xl:row-span-1">
+        <Skeleton className="aspect-[16/9] w-full rounded-[20px] lg:aspect-auto lg:h-full lg:min-h-[208px]" />
       </div>
-      <div className="px-4 pb-4 md:px-5 md:py-5">
-        <Skeleton className="h-5 w-1/2" />
-        <div className="mt-3 flex flex-wrap gap-3">
-          {[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="h-4 w-14" />)}
+      <div className="px-4 pb-4 pt-2 lg:px-6 lg:pt-5">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="mt-2 h-3.5 w-20" />
+        <div className="mt-4 flex flex-wrap gap-3">
+          {[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="h-4 w-16" />)}
         </div>
-        <div className="mt-5 grid gap-2 xl:grid-cols-2">
+        <div className="mt-5 grid gap-2 lg:grid-cols-2">
           {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-4 w-4/5" />)}
         </div>
-        <Skeleton className="mt-5 h-4 w-2/3" />
+        <div className="mt-5 flex gap-2">
+          {[0, 1, 2].map(i => <Skeleton key={i} className="h-6 w-24 rounded-full" />)}
+        </div>
       </div>
-      <div className="flex items-end justify-between gap-4 border-t border-slate-100 p-4 dark:border-white/10 md:flex-col md:items-stretch md:border-l md:border-t-0 md:p-5">
-        <div className="flex flex-col gap-2 md:items-end">
-          <Skeleton className="h-8 w-28" />
+      <div className="mx-4 flex items-end justify-between gap-4 border-t border-slate-100 py-4 dark:border-white/10 lg:col-start-2 lg:mx-6 xl:col-start-auto xl:mx-0 xl:my-5 xl:flex-col xl:items-stretch xl:border-l xl:border-t-0 xl:px-6">
+        <div className="flex flex-col gap-2 xl:items-end">
+          <Skeleton className="h-8 w-32" />
           <Skeleton className="h-3.5 w-24" />
         </div>
-        <Skeleton className="h-11 w-36 rounded-xl md:w-full" />
+        <Skeleton className="h-12 w-[124px] rounded-2xl min-[400px]:w-[136px] sm:w-40 xl:w-full" />
       </div>
     </div>
   )

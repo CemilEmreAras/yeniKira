@@ -52,7 +52,7 @@ export default function ScrollToTop() {
           onClick={handleScrollToTop}
           aria-label={t('common.backToTop', 'Başa Dön')}
           title={t('common.backToTop', 'Başa Dön')}
-          className="fixed bottom-6 right-6 z-[9990] w-12 h-12 rounded-full bg-slate-900/95 text-white border border-white/20 shadow-[0_8px_30px_rgb(var(--brand)/0.45)] backdrop-blur-xl flex items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95 group overflow-hidden"
+          className="fixed bottom-6 right-6 hidden lg:flex z-[9990] w-12 h-12 rounded-full bg-slate-900/95 text-white border border-white/20 shadow-[0_8px_30px_rgb(var(--brand)/0.45)] backdrop-blur-xl items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95 group overflow-hidden"
         >
           {/* Circular Progress SVG */}
           <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-0.5" viewBox="0 0 44 44">

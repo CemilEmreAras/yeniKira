@@ -3,9 +3,9 @@ import { Link, useLocation, useSearchParams, useNavigate } from 'react-router-do
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import SEO from '../components/SEO';
-import { Icon, Card, Button, SummaryRow } from '../components/booking/kit';
+import { Icon, Button, TripBand, AppBar, pressable } from '../components/booking/kit';
 
-/* ---------- Simple result mark: circle + glyph, drawn once (~400ms) ---------- */
+/* ---------- Result mark: circle + glyph, drawn once (~450ms) on the dark band ---------- */
 function ResultMark({ success }) {
     const reduce = useReducedMotion();
     const draw = (delay, duration) => (reduce ? { initial: false } : {
@@ -13,26 +13,39 @@ function ResultMark({ success }) {
         animate: { pathLength: 1 },
         transition: { duration, delay, ease: [0.65, 0, 0.35, 1] },
     });
-    const tone = success ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
-    const fill = success ? 'fill-emerald-50 dark:fill-emerald-500/10' : 'fill-red-50 dark:fill-red-500/10';
+    const tone = success ? 'text-emerald-400' : 'text-red-400';
+    const fill = success ? 'fill-emerald-400/10' : 'fill-red-400/10';
     return (
-        <svg viewBox="0 0 48 48" className={`h-12 w-12 ${tone}`} fill="none" aria-hidden="true">
+        <svg viewBox="0 0 48 48" className={`h-14 w-14 lg:h-16 lg:w-16 ${tone}`} fill="none" aria-hidden="true">
             <circle cx="24" cy="24" r="22" className={fill} />
-            <motion.circle cx="24" cy="24" r="22" stroke="currentColor" strokeWidth="2" transform="rotate(-90 24 24)" {...draw(0, 0.25)} />
+            <motion.circle cx="24" cy="24" r="22" stroke="currentColor" strokeWidth="2" transform="rotate(-90 24 24)" {...draw(0.05, 0.3)} />
             {success ? (
-                <motion.path d="M15.5 24.5 21 30l11.5-12" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" {...draw(0.2, 0.2)} />
+                <motion.path d="M15.5 24.5 21 30l11.5-12" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" {...draw(0.3, 0.22)} />
             ) : (
-                <motion.path d="M18 18l12 12M30 18 18 30" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" {...draw(0.2, 0.2)} />
+                <motion.path d="M18 18l12 12M30 18 18 30" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" {...draw(0.3, 0.22)} />
             )}
         </svg>
     );
 }
 
-const fadeUp = (delay) => ({
-    initial: { opacity: 0, y: 6 },
+/** Label / value line inside the result card. */
+function DetailRow({ label, children }) {
+    return (
+        <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+            <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
+            <span className="min-w-0 break-all text-ink sm:text-right dark:text-white">{children}</span>
+        </div>
+    );
+}
+
+const fadeUp = (delay, y = 10) => ({
+    initial: { opacity: 0, y },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.25, delay, ease: 'easeOut' },
+    transition: { duration: 0.3, delay, ease: [0.22, 1, 0.36, 1] },
 });
+
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink';
+const secondaryLink = `inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white px-6 text-base font-semibold text-ink no-underline ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 dark:bg-white/5 dark:text-white dark:ring-white/15 dark:hover:bg-white/10 ${focusRing} ${pressable}`;
 
 const PaymentResult = () => {
     const { t } = useTranslation();
@@ -59,96 +72,111 @@ const PaymentResult = () => {
         return t('paymentResult.failedMessage', 'Ödeme işlemi banka tarafından onaylanmadı.');
     };
 
+    // App bar back: previous page when there is in-app history, otherwise home.
+    const goBack = () => {
+        if (location.key && location.key !== 'default') navigate(-1);
+        else navigate('/');
+    };
+
     return (
-        <div className="min-h-[80vh] bg-slate-50 px-4 pb-20 pt-10 text-slate-700 sm:px-6 sm:pt-16 dark:bg-ink dark:text-slate-300">
+        <div className="min-h-[80vh] bg-slate-50 pb-12 text-slate-700 lg:pb-24 dark:bg-ink dark:text-slate-300">
             <SEO
                 title={isSuccess ? t('paymentResult.successTitle', 'Payment Confirmed') : t('paymentResult.failedTitle', 'Payment Failed')}
                 noindex={true}
             />
 
-            <div className="mx-auto max-w-[720px]">
-                <Card className="px-5 py-8 text-center sm:px-10 sm:py-10">
-                    <div className="flex justify-center">
-                        <ResultMark success={isSuccess} />
-                    </div>
+            <AppBar
+                title={t('booking.confirm.payment.appBarTitle')}
+                subtitle={isSuccess ? t('booking.confirm.payment.appBarSuccess') : t('booking.confirm.payment.appBarFail')}
+                onBack={goBack}
+            />
 
+            {/* ============ Band ============ */}
+            <TripBand className="pb-28 pt-8 sm:pt-10 lg:pb-36 lg:pt-14">
+                <div className="mx-auto flex max-w-[640px] flex-col items-center px-4 text-center sm:px-6">
+                    <ResultMark success={isSuccess} />
+                    <motion.p
+                        {...fadeUp(0.2, 6)}
+                        className={`mt-5 text-[13px] font-semibold uppercase tracking-[0.14em] ${isSuccess ? 'text-emerald-300' : 'text-red-300'}`}
+                    >
+                        {isSuccess ? t('booking.confirm.payment.successEyebrow') : t('booking.confirm.payment.failEyebrow')}
+                    </motion.p>
+                    <motion.h1 {...fadeUp(0.28)} className="mt-2 text-[32px] font-semibold leading-[1.08] tracking-tight text-white sm:text-[40px] lg:text-[44px]">
+                        {isSuccess ? t('booking.confirm.payment.successTitle') : t('booking.confirm.payment.failTitle')}
+                    </motion.h1>
+                    <motion.p {...fadeUp(0.34, 6)} className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-white/70">
+                        {isSuccess ? t('booking.confirm.payment.successText') : t('booking.confirm.payment.failText')}
+                    </motion.p>
+                </div>
+            </TripBand>
+
+            {/* ============ Card ============ */}
+            <div className="mx-auto max-w-[640px] px-4 sm:px-6">
+                <motion.div
+                    {...fadeUp(0.18, 24)}
+                    className="relative -mt-20 rounded-3xl bg-white p-5 shadow-[0_24px_60px_-30px_rgba(7,11,23,0.35)] sm:p-7 lg:-mt-24 dark:bg-ink-900"
+                >
                     {isSuccess ? (
                         <>
-                            <motion.h1 {...fadeUp(0.15)} className="mt-5 text-[28px] font-semibold leading-8 tracking-tight text-ink dark:text-white">
-                                {t('booking.confirm.payment.successTitle')}
-                            </motion.h1>
-                            <motion.p {...fadeUp(0.2)} className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
-                                {t('booking.confirm.payment.successText')}
-                            </motion.p>
-
                             {(rezId || oid) && (
-                                <motion.div {...fadeUp(0.25)} className="mx-auto mt-7 max-w-md rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2 text-left dark:border-white/10 dark:bg-white/5">
+                                <div className="divide-y divide-slate-100 rounded-2xl bg-slate-50 px-4 dark:divide-white/5 dark:bg-white/5">
                                     {rezId && (
-                                        <SummaryRow
-                                            muted
-                                            label={t('booking.confirm.refLabel')}
-                                            value={<span className="break-all font-mono font-semibold tracking-wide">{rezId}</span>}
-                                        />
+                                        <DetailRow label={t('booking.confirm.refLabel')}>
+                                            <span className="font-mono text-[22px] font-semibold tracking-[0.06em] tabular-nums">{rezId}</span>
+                                        </DetailRow>
                                     )}
                                     {oid && (
-                                        <SummaryRow
-                                            muted
-                                            label={String(t('paymentResult.orderCodeLabel', 'İşlem / Sipariş Kodu:')).replace(/:\s*$/, '')}
-                                            value={<span className="break-all font-mono">{oid}</span>}
-                                        />
+                                        <DetailRow label={String(t('paymentResult.orderCodeLabel', 'İşlem / Sipariş Kodu:')).replace(/:\s*$/, '')}>
+                                            <span className="font-mono text-sm text-slate-600 dark:text-slate-300">{oid}</span>
+                                        </DetailRow>
                                     )}
-                                </motion.div>
+                                </div>
                             )}
 
-                            <motion.div {...fadeUp(0.3)} className="mt-8 flex justify-center">
-                                <Button variant="primary" onClick={() => navigate('/')} className="w-full sm:w-auto sm:min-w-[220px]">
+                            <div className={`flex flex-col gap-3 ${rezId || oid ? 'mt-6' : ''}`}>
+                                <Button
+                                    variant="primary"
+                                    onClick={() => navigate('/')}
+                                    className={`!h-14 w-full !rounded-2xl !text-base ${pressable}`}
+                                >
                                     {t('paymentResult.backToHome', 'Ana Sayfaya Dön')}
-                                    <Icon name="arrowR" className="h-4 w-4" />
+                                    {<Icon name="arrowR" className="h-4 w-4" strokeWidth={2} />}
                                 </Button>
-                            </motion.div>
+                            </div>
                         </>
                     ) : (
                         <>
-                            <motion.h1 {...fadeUp(0.15)} className="mt-5 text-[28px] font-semibold leading-8 tracking-tight text-ink dark:text-white">
-                                {t('booking.confirm.payment.failTitle')}
-                            </motion.h1>
-                            <motion.p {...fadeUp(0.2)} className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
-                                {t('booking.confirm.payment.failText')}
-                            </motion.p>
-
-                            <motion.div
-                                {...fadeUp(0.25)}
+                            <div
                                 role="alert"
-                                className="mx-auto mt-7 flex max-w-md items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-left dark:border-red-500/20 dark:bg-red-500/10"
+                                className="flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50/80 p-4 dark:border-red-500/15 dark:bg-red-500/[0.08]"
                             >
-                                <Icon name="info" className="mt-0.5 h-[18px] w-[18px] shrink-0 text-red-600 dark:text-red-400" />
-                                <div className="min-w-0">
-                                    <p className="text-[13px] font-medium text-red-700 dark:text-red-300">{t('booking.confirm.payment.reasonLabel')}</p>
-                                    <p className="mt-0.5 text-sm leading-relaxed text-red-800 dark:text-red-200">{formatReason(reason)}</p>
-                                    {reason && <p className="mt-2 break-words font-mono text-[11px] leading-snug text-red-700/60 dark:text-red-300/50">{reason}</p>}
+                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-red-600 shadow-[0_1px_2px_rgba(16,24,40,0.06)] dark:bg-red-500/15 dark:text-red-300">
+                                    <Icon name="info" className="h-[18px] w-[18px]" />
+                                </span>
+                                <div className="min-w-0 pt-0.5">
+                                    <p className="text-[13px] font-semibold text-red-700 dark:text-red-300">{t('booking.confirm.payment.reasonLabel')}</p>
+                                    <p className="mt-0.5 text-[15px] leading-relaxed text-red-900 dark:text-red-100">{formatReason(reason)}</p>
+                                    {reason && <p className="mt-2 break-words font-mono text-[12px] leading-snug text-red-800/55 dark:text-red-200/50">{reason}</p>}
                                 </div>
-                            </motion.div>
+                            </div>
 
-                            <motion.div {...fadeUp(0.3)} className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:flex-row">
-                                <Button variant="primary" onClick={() => navigate(-1)} className="w-full sm:flex-1">
-                                    <Icon name="arrowL" className="h-4 w-4" />
+                            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                                <Button variant="primary" onClick={() => navigate(-1)} className={`!h-14 w-full !rounded-2xl !text-base sm:flex-1 ${pressable}`}>
+                                    <Icon name="arrowL" className="h-4 w-4" strokeWidth={2} />
                                     {t('booking.confirm.payment.tryAgain')}
                                 </Button>
-                                <Link
-                                    to="/contact"
-                                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-[15px] font-semibold text-ink no-underline ring-1 ring-inset ring-slate-300 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:flex-1 dark:bg-white/5 dark:text-white dark:ring-white/15 dark:hover:bg-white/10 dark:focus-visible:ring-offset-ink"
-                                >
+                                <Link to="/contact" className={`${secondaryLink} sm:flex-1`}>
                                     <Icon name="phone" className="h-4 w-4" />
-                                    {t('booking.confirm.payment.contact')}
+                                    {t('booking.confirm.payment.contactSupport')}
                                 </Link>
-                            </motion.div>
+                            </div>
 
-                            <p className="mx-auto mt-5 max-w-md text-[13px] text-slate-500 dark:text-slate-400">
+                            <p className="mx-auto mt-5 max-w-sm text-center text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
                                 {t('booking.confirm.payment.help')}
                             </p>
                         </>
                     )}
-                </Card>
+                </motion.div>
             </div>
         </div>
     );

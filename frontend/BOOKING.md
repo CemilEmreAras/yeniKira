@@ -80,3 +80,41 @@ New UI-only state (sheet open, etc.) is fine.
 ## Copy
 Use existing i18n keys. New strings go to `src/i18n/extra/booking.json` (`{ "en": {"booking": {...}}, "tr": {"booking": {...}} }`),
 read with `t('booking.x')`. Write natural, human copy in both languages (TR must read like a native Turkish product, not a translation).
+
+---
+
+# v2 — "Bold & app-like" (supersedes the rules above where they conflict)
+
+Owner feedback on v1: clear, but too plain. Make it **striking and memorable**, and on phones it must feel like a
+**native mobile app**, not a shrunken website. Still hand-crafted, never generic-AI: confidence comes from bold type,
+real hierarchy, colour with a purpose and tactile interactions — NOT from neon glows, blobs, gradient text, dot grids or
+"01 —" mono eyebrows (those stay banned).
+
+## What changes
+- **Dark trip band on top (≥lg)**: every booking page starts with `TripBand` (bg-ink, continues the site header) holding
+  the page's headline in big bold type (32–44px, tracking-tight, white) and key context (route, dates). White content
+  cards then overlap the band (`-mt-14`/`-mt-20`, rounded-3xl, real shadow `shadow-[0_24px_60px_-30px_rgba(7,11,23,0.35)]`).
+- **Colour with meaning**: each car class has a personality tone (`toneFor(category)` / `CLASS_TONES`): car photos sit on
+  `ToneStage` (soft tinted gradient, not grey). Category chips use `tone.chip`. Brand blue stays the action colour.
+- **Bigger, bolder numbers**: totals 32–40px semibold tabular; per-day small. Price is the hero of each card.
+- **Radius & depth**: cards `rounded-3xl` on mobile and desktop, inner elements `rounded-2xl`. Hover on desktop:
+  `hover:-translate-y-0.5 hover:shadow-…` (subtle), car image slides 4px forward on card hover (`group-hover:translate-x-1`).
+- **Tactile**: every tappable card/button gets `pressable` (active:scale-[0.985]).
+- Motion budget still small: entrance stagger on lists (≤ 40ms per item, 250ms each, only first 6 items), layout
+  animation for re-sorting, spring for price changes, sheets slide up.
+
+## Mobile = app (below lg)
+- The site header is **hidden** on booking routes below lg (see `components/appShell.js`; `<main>` has no top padding there).
+  Each page renders `<AppBar title subtitle onBack right />` from the kit as its first element (sticky top-0, dark).
+  Back = `navigate(-1)` (or to `/` if no history). Use `right` for one icon action (e.g. edit search, share, filter).
+- A global **bottom tab bar** (64px + safe-area) is shown on `/cars`, confirmation and payment pages (not on `/reservation/*`).
+  The page already gets bottom padding for it. Anything you fix to the bottom on those pages must sit **above** it:
+  `bottom-[calc(4rem+env(safe-area-inset-bottom))]`. On `/reservation/*` there is no tab bar: the pay bar sits at
+  `bottom-0` with `pb-[env(safe-area-inset-bottom)]`.
+- Full-bleed rhythm: page padding `px-4`, cards edge-to-edge feel with `rounded-3xl`, 12px gaps. Horizontal chip rows
+  scroll with `snap-x` and hidden scrollbar (`[scrollbar-width:none] [&::-webkit-scrollbar]:hidden`), bleeding to the
+  screen edge (`-mx-4 px-4`).
+- Use `Sheet` from the kit for filters / summary / any secondary panel (drag handle, drag to dismiss).
+- Touch targets ≥ 44px. Font sizes ≥ 13px for meta, inputs 16px (prevents iOS zoom).
+- No horizontal overflow at 360px width. Test 360/375/414 and 768 (tablet) mentally: tablet uses the mobile app layout
+  but with 2-column grids where it helps.

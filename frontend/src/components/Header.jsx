@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { useCurrency } from '../context/CurrencyContext'
 import { useLanguage } from '../context/LanguageContext'
+import { isBookingRoute, showBottomNav } from './appShell'
 
 const EASE = [0.16, 1, 0.3, 1]
 
@@ -53,9 +54,16 @@ function Header() {
     { to: '/franchise', label: t('nav.franchise') },
     { to: '/contact', label: t('nav.contact') },
   ]
+  const tabs = [
+    { key: 'home', to: '/', label: t('shell.home'), match: (p) => p === '/', icon: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
+    { key: 'locations', to: '/locations', label: t('shell.locations'), match: (p) => p.startsWith('/locations'), icon: 'M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
+    { key: 'search', to: '/', label: t('shell.search'), primary: true },
+    { key: 'help', to: '/faq', label: t('shell.help'), match: (p) => p.startsWith('/faq') || p.startsWith('/contact'), icon: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01' },
+    { key: 'more', label: t('shell.more'), onClick: () => setMenuOpen((v) => !v), icon: 'M4 6h16M4 12h16M4 18h10' },
+  ]
   const isActive = (p) => location.pathname === p
   // Booking flow pages have a light background: use a solid bar instead of the transparent gradient
-  const solidTop = /^\/(cars|reservation|reservation-confirmation|payment-success|payment-fail)(\/|$)/.test(location.pathname)
+  const solidTop = isBookingRoute(location.pathname)
   // On booking pages the header stays a solid full-width bar (no floating pill)
   const scrolled = scrolledRaw && !solidTop
   const activeKey = hovered ?? links.find((l) => isActive(l.to))?.to
@@ -122,7 +130,7 @@ function Header() {
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-[10010] flex justify-center">
+      <header className={`pointer-events-none fixed inset-x-0 top-0 z-[10010] justify-center ${solidTop ? 'hidden lg:flex' : 'flex'}`}>
         <motion.div
           layout
           transition={{ duration: 0.5, ease: EASE }}
@@ -219,6 +227,33 @@ function Header() {
         </motion.div>
       </header>
 
+      {/* Mobile app tab bar */}
+      {showBottomNav(location.pathname) && (
+        <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-[10008] border-t border-slate-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-ink/90">
+          <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
+            {tabs.map((tab) => {
+              const active = tab.match ? tab.match(location.pathname) : false
+              const inner = tab.primary ? (
+                <span className="-mt-7 grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-[0_12px_24px_-10px_rgb(var(--brand)/0.9)] ring-4 ring-white transition active:scale-90 dark:ring-ink">
+                  <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></svg>
+                </span>
+              ) : (
+                <span className={`relative grid h-8 w-12 place-items-center rounded-full transition-colors ${active ? 'bg-brand/10 text-brand' : 'text-slate-500 dark:text-slate-400'}`}>
+                  <svg className="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.1 : 1.7} strokeLinecap="round" strokeLinejoin="round"><path d={tab.icon} /></svg>
+                </span>
+              )
+              const label = <span className={`text-[10.5px] font-semibold leading-none ${active ? 'text-ink dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>{tab.label}</span>
+              const cls = 'flex flex-col items-center gap-1 py-1 active:opacity-70'
+              return tab.to ? (
+                <Link key={tab.key} to={tab.to} onClick={() => go(tab.to)} className={cls} aria-current={active ? 'page' : undefined}>{inner}{label}</Link>
+              ) : (
+                <button key={tab.key} type="button" onClick={tab.onClick} className={cls} aria-expanded={menuOpen}>{inner}{label}</button>
+              )
+            })}
+          </div>
+        </nav>
+      )}
+
       {/* Mobile full-screen menu */}
       <AnimatePresence>
         {menuOpen && (
@@ -227,7 +262,7 @@ function Header() {
             animate={{ clipPath: 'circle(150% at 92% 4%)' }}
             exit={{ clipPath: 'circle(0% at 92% 4%)' }}
             transition={{ duration: 0.7, ease: EASE }}
-            className="fixed inset-0 z-[10005] flex flex-col overflow-y-auto bg-ink px-6 pb-10 pt-28 text-white lg:hidden"
+            className="fixed inset-0 z-[10005] flex flex-col overflow-y-auto bg-ink px-6 pb-32 pt-28 text-white lg:hidden"
           >
             <div className="hw-grid-dots pointer-events-none absolute inset-0 opacity-30" />
             <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-brand/30 blur-[120px]" />

@@ -45,8 +45,27 @@
           "reasonLabel": "What the bank told us",
           "tryAgain": "Try again",
           "contact": "Contact us",
-          "help": "Need a hand? Our team can complete the booking with you."
-        }
+          "help": "Need a hand? Our team can complete the booking with you.",
+          "appBarTitle": "Payment",
+          "appBarSuccess": "Completed",
+          "appBarFail": "Not completed",
+          "successEyebrow": "Booking confirmed",
+          "failEyebrow": "Payment not approved",
+          "viewBooking": "View booking details",
+          "contactSupport": "Contact support"
+        },
+        "appBarTitle": "Booking confirmed",
+        "notFoundBar": "Booking",
+        "refShort": "Ref.",
+        "heroTitle": "You’re all set",
+        "heroTitleName": "You’re all set, {{name}}",
+        "duration": "{{count}} days",
+        "duration_one": "{{count}} day",
+        "duration_other": "{{count}} days",
+        "paidInFull": "Paid in full",
+        "actionsTitle": "Keep it handy",
+        "calendarHint": "With a reminder 2 hours before pick-up",
+        "printHint": "A paper copy for the counter"
       }
     }
   },
@@ -96,8 +115,27 @@
           "reasonLabel": "Bankadan gelen yanıt",
           "tryAgain": "Tekrar dene",
           "contact": "Bize ulaşın",
-          "help": "Yardıma mı ihtiyacınız var? Ekibimiz rezervasyonu sizinle birlikte tamamlayabilir."
-        }
+          "help": "Yardıma mı ihtiyacınız var? Ekibimiz rezervasyonu sizinle birlikte tamamlayabilir.",
+          "appBarTitle": "Ödeme",
+          "appBarSuccess": "Tamamlandı",
+          "appBarFail": "Tamamlanamadı",
+          "successEyebrow": "Rezervasyon onaylandı",
+          "failEyebrow": "Ödeme onaylanmadı",
+          "viewBooking": "Rezervasyon detaylarını gör",
+          "contactSupport": "Destek ekibine ulaşın"
+        },
+        "appBarTitle": "Rezervasyon onaylandı",
+        "notFoundBar": "Rezervasyon",
+        "refShort": "Rez. no",
+        "heroTitle": "Her şey hazır",
+        "heroTitleName": "Her şey hazır, {{name}}",
+        "duration": "{{count}} gün",
+        "duration_one": "{{count}} gün",
+        "duration_other": "{{count}} gün",
+        "paidInFull": "Tamamı ödendi",
+        "actionsTitle": "Elinizin altında olsun",
+        "calendarHint": "Teslimden 2 saat önce hatırlatmalı",
+        "printHint": "Teslim noktasında göstermek için"
       }
     }
   }

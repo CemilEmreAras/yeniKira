@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../context/LanguageContext'
 
 import { useNavigate } from 'react-router-dom'
-import { createPortal } from 'react-dom'
 import { getLocations } from '../services/api'
 import { FleetClasses, DriveCTA } from '../components/HomeShowcase'
 import { EASE, Reveal, WordReveal, MonoTag, RoadLine, MagneticButton, Marquee, TiltCard, CountUp } from '../components/ui/hw'
@@ -183,14 +182,6 @@ function Home() {
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  // Lock page scroll while the full-screen mobile location picker is open
-  const mobilePickerOpen = showPickupSuggestions && isMobileViewport
-  useEffect(() => {
-    if (!mobilePickerOpen) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [mobilePickerOpen])
 
   const loadLocations = async () => {
     try {
@@ -447,6 +438,16 @@ function Home() {
     }
   }
 
+  // Mobile: when the list opens, bring the location field near the top so the list below it has room
+  useEffect(() => {
+    if (!showPickupSuggestions || window.innerWidth >= 1024 || !pickupInputRef.current) return
+    const id = window.setTimeout(() => {
+      const el = pickupInputRef.current
+      if (el && Math.abs(el.getBoundingClientRect().top - 144) > 8) el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    }, 60)
+    return () => window.clearTimeout(id)
+  }, [showPickupSuggestions])
+
   const handlePickupInputClick = (e) => {
     e.stopPropagation()
     setShowPickupSuggestions(true)
@@ -603,7 +604,9 @@ function Home() {
       />
       <div className="flex min-h-screen flex-col overflow-x-hidden bg-ink">
         {/* =============== 01 HERO =============== */}
-        <section ref={heroRef} className="relative flex min-h-[100svh] flex-col overflow-hidden text-white">
+        <section ref={heroRef} className="relative flex min-h-[100svh] flex-col text-white">
+          {/* Background layers are clipped here so the location list can open below the hero */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <motion.div style={{ y: heroImgY, scale: heroImgScale }} className="absolute inset-0">
             <picture>
               <source media="(max-width: 768px)" srcSet="/images/home-hero-mobile-v2.webp" />
@@ -619,6 +622,7 @@ function Home() {
                 initial={{ strokeDashoffset: 0 }} animate={{ strokeDashoffset: -92 }} transition={{ duration: 3 + i, repeat: Infinity, ease: 'linear' }} opacity="0.7" />
             ))}
           </svg>
+          </div>
 
           <motion.div style={{ opacity: heroFade }} className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pb-10 pt-28 sm:px-8 lg:pt-32">
             <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, ease: EASE }}>
@@ -644,7 +648,7 @@ function Home() {
             <form onSubmit={handleSubmit} className="relative rounded-[28px] bg-white p-2 text-slate-900 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.7)] dark:bg-ink-800 dark:text-white">
               <div className="grid grid-cols-1 divide-y divide-dashed divide-slate-200 dark:divide-white/10 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:divide-x lg:divide-y-0">
                 {/* Location */}
-                <div className="relative" ref={pickupInputRef} onClick={handlePickupInputClick}>
+                <div className="relative scroll-mt-36" ref={pickupInputRef} onClick={handlePickupInputClick}>
                   <div className={`${fieldShell} rounded-t-[22px] lg:rounded-l-[22px] lg:rounded-tr-none`}>
                     <span className={fieldLabel}>{t('home.pickupLocation')}</span>
                     <div className="flex items-center gap-2">
@@ -655,21 +659,21 @@ function Home() {
                         placeholder={loading ? t('home.loading') : t('showcase.wherePlaceholder')}
                         value={loading ? '' : pickupSearch}
                         onChange={handlePickupSearchChange}
-                        onFocus={(e) => { if (loading) return; if (isMobileViewport) e.target.blur(); setShowPickupSuggestions(true) }}
+                        onFocus={() => !loading && setShowPickupSuggestions(true)}
                         onClick={handlePickupInputClick}
                         disabled={loading}
                       />
                     </div>
                   </div>
                   <AnimatePresence>
-                    {showPickupSuggestions && !loading && locations.length > 0 && !isMobileViewport && (
+                    {showPickupSuggestions && !loading && locations.length > 0 && (
                       <motion.div
                         ref={pickupSuggestionsRef}
                         initial={{ opacity: 0, y: 8, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8 }}
                         transition={{ duration: 0.2 }}
-                        className="absolute bottom-full left-0 right-0 z-[1000] mb-3 max-h-[320px] overflow-y-auto rounded-2xl border border-white/10 bg-ink-900/95 p-1.5 shadow-2xl backdrop-blur-xl lg:right-auto lg:w-[460px]"
+                        className="absolute left-0 right-0 top-full z-[1000] mt-2 max-h-[min(320px,55vh)] overflow-y-auto overscroll-contain lg:bottom-full lg:top-auto lg:mb-3 lg:mt-0 rounded-2xl border border-white/10 bg-ink-900/95 p-1.5 shadow-2xl backdrop-blur-xl lg:right-auto lg:w-[460px]"
                       >
                         {filterLocations(pickupSearch).map((loc) => (
                           <div
@@ -688,68 +692,6 @@ function Home() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                  {/* Mobile: full-screen location picker instead of a dropdown */}
-                  {isMobileViewport && createPortal(
-                    <AnimatePresence>
-                      {showPickupSuggestions && !loading && locations.length > 0 && (
-                        <motion.div
-                          ref={pickupSuggestionsRef}
-                          role="dialog"
-                          aria-modal="true"
-                          aria-label={t('home.pickupLocation')}
-                          initial={{ y: '100%' }}
-                          animate={{ y: 0 }}
-                          exit={{ y: '100%' }}
-                          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                          onClick={(e) => e.stopPropagation()}
-                          className="fixed inset-0 z-[10070] flex flex-col bg-white text-ink dark:bg-ink dark:text-white"
-                        >
-                          <div className="flex items-center gap-2 border-b border-slate-100 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] dark:border-white/10">
-                            <button
-                              type="button"
-                              aria-label="Close"
-                              onClick={(e) => { e.stopPropagation(); setShowPickupSuggestions(false) }}
-                              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-600 active:bg-slate-100 dark:text-white/70 dark:active:bg-white/10"
-                            >
-                              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
-                            </button>
-                            <label className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-100 px-4 dark:bg-white/10">
-                              <svg className="h-5 w-5 shrink-0 text-brand" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></svg>
-                              <input
-                                type="search"
-                                autoFocus
-                                enterKeyHint="search"
-                                className="w-full min-w-0 border-none bg-transparent p-0 text-base font-semibold outline-none placeholder:font-medium placeholder:text-slate-400 focus:shadow-none focus:outline-none"
-                                placeholder={t('showcase.wherePlaceholder')}
-                                value={pickupSearch}
-                                onChange={handlePickupSearchChange}
-                              />
-                            </label>
-                          </div>
-                          <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
-                            {filterLocations(pickupSearch).length === 0 ? (
-                              <p className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">{t('home.noLocationsFound', 'No locations found')}</p>
-                            ) : filterLocations(pickupSearch).map((loc) => (
-                              <button
-                                type="button"
-                                key={loc.location_id || loc.Location_ID}
-                                className="flex w-full items-center gap-3 rounded-2xl p-3 text-left transition active:bg-slate-100 dark:active:bg-white/10"
-                                onClick={(e) => handlePickupSelect(loc, e)}
-                              >
-                                <span className="grid h-11 w-12 shrink-0 place-items-center rounded-xl bg-brand/10 font-mono text-xs font-bold text-brand">{boardCode(loc)}</span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-[15px] font-semibold">{cleanName(loc)}</span>
-                                  <span className="block truncate text-[13px] text-slate-500 dark:text-slate-400">{translateCountryInAddress(loc.address || loc.Address || '')}</span>
-                                </span>
-                                <svg className="h-4 w-4 shrink-0 text-slate-300 dark:text-white/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
-                              </button>
-                            ))}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>,
-                    document.body
-                  )}
                 </div>
 
                 {/* Pick-up */}

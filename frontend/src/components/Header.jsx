@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useCurrency } from '../context/CurrencyContext'
 import { useLanguage } from '../context/LanguageContext'
 import { isBookingRoute, showBottomNav } from './appShell'
+import BrandLogo from './BrandLogo'
 
 const EASE = [0.16, 1, 0.3, 1]
 
@@ -142,14 +143,12 @@ function Header() {
           }`}
         >
           <Link to="/" onClick={() => go('/')} className="flex shrink-0 items-center" aria-label="HW Rental">
-            <motion.img
-              layout
-              src="/images/logo-footer.svg"
-              alt="HW Rental"
-              className={scrolled ? 'h-8 w-auto' : 'h-9 w-auto sm:h-10'}
-              width="150"
-              height="58"
-            />
+            <motion.span layout className="inline-flex">
+              <BrandLogo
+                markClassName={scrolled ? 'h-8 w-8' : 'h-9 w-9 sm:h-10 sm:w-10'}
+                textClassName={scrolled ? 'text-[19px]' : 'text-[21px] sm:text-[23px]'}
+              />
+            </motion.span>
           </Link>
 
           {/* Desktop nav with sliding pill */}

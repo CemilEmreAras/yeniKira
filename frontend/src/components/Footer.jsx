@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
+import BrandLogo from './BrandLogo'
 
 const EASE = [0.16, 1, 0.3, 1]
 const toTop = () => typeof window !== 'undefined' && window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -42,7 +43,8 @@ function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr_1fr_1.1fr]">
           <div>
             <Link to="/" onClick={toTop} className="inline-block">
-              <img src="/images/logo-footer.svg" alt="HW Rental" className="h-11 w-auto" width="150" height="58" loading="lazy" />
+              <BrandLogo markClassName="h-11 w-11" textClassName="text-[26px]" />
+              <span className="sr-only">HW Rental</span>
             </Link>
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-400">{t('footer.description')}</p>
             <div className="mt-6 flex gap-2">

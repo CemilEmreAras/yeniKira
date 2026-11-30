@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import './LoadingOverlay.css'
+import BrandLogo from './BrandLogo'
 
 function LoadingOverlay({
   pickupLocation: propPickup,
@@ -80,11 +81,7 @@ function LoadingOverlay({
       {/* 2. Top Header Bar with Live Telematics Status */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <img
-            src="/images/logo-navbar.svg"
-            alt="HW Rental"
-            className="h-7 sm:h-8 w-auto object-contain filter drop-shadow-[0_2px_12px_rgb(var(--brand)/0.4)]"
-          />
+          <BrandLogo markClassName="h-7 w-7 sm:h-8 sm:w-8" textClassName="text-[17px] sm:text-[19px]" />
           <span className="hidden sm:inline-block w-px h-4 bg-white/20" />
           <span className="hidden sm:inline-block text-[11px] font-mono tracking-widest uppercase text-slate-400">
             {t('loading.engineTitle', 'Fleet Dispatch Engine')}

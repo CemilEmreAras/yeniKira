@@ -9,7 +9,7 @@ const couponsMap = new Map();
 // Data klasörünü kontrol et
 const dataDir = path.join(__dirname, '../data');
 if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+    try { fs.mkdirSync(dataDir, { recursive: true }); } catch { /* read-only filesystem (serverless) */ }
 }
 
 // Diskten kayıtları yükle
@@ -498,14 +498,18 @@ const applyCouponUsageAsync = async (code, usageDetails = {}) => {
     saveStore();
 
     if (isDBConnected()) {
-        await Coupon.findOneAndUpdate(
-            { code: rawCode },
+        // Only count the use while the coupon still has uses left (prevents over-use by parallel orders).
+        const updated = await Coupon.findOneAndUpdate(
+            { code: rawCode, $expr: { $lt: ['$usedCount', '$maxUsage'] } },
             {
                 $inc: { usedCount: 1 },
                 $set: { isActive: coupon.isActive },
                 $push: { usageHistory: usageItem }
             }
         );
+        if (!updated) {
+            console.warn(`⚠️ Coupon ${rawCode} was already used up when order ${usageDetails.orderId} completed (over-use).`);
+        }
         console.log(`🍃 Kupon kullanımı MongoDB'ye kalıcı işlendi: ${rawCode}`);
     }
 

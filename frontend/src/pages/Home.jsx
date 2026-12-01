@@ -17,6 +17,14 @@ import de from 'date-fns/locale/de'
 
 const isDev = false
 
+// Local-calendar date helpers. new Date('YYYY-MM-DD') and toISOString() both use UTC,
+// which shifts the date by a day for visitors east or west of UTC.
+const toYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const fromYmd = (s) => {
+  const [y, m, d] = String(s).split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1)
+}
+
 registerLocale('en', enUS)
 registerLocale('tr', tr)
 registerLocale('de', de)
@@ -70,15 +78,15 @@ function Home() {
   const getTomorrowDate = () => {
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
-    return tomorrow.toISOString().split('T')[0]
+    return toYmd(tomorrow)
   }
 
   // Calculate 3 days after pickup date
   const getDropoffDate = (pickupDate) => {
     if (!pickupDate) return ''
-    const dropoff = new Date(pickupDate)
+    const dropoff = fromYmd(pickupDate)
     dropoff.setDate(dropoff.getDate() + 3)
-    return dropoff.toISOString().split('T')[0]
+    return toYmd(dropoff)
   }
 
   const tomorrowDate = getTomorrowDate()
@@ -343,8 +351,8 @@ function Home() {
     const dropoffDateObj = new Date(pickupDateObj)
     dropoffDateObj.setDate(dropoffDateObj.getDate() + 7) // Tomorrow + 7 days
 
-    const pickupDate = pickupDateObj.toISOString().split('T')[0]
-    const dropoffDate = dropoffDateObj.toISOString().split('T')[0]
+    const pickupDate = toYmd(pickupDateObj)
+    const dropoffDate = toYmd(dropoffDateObj)
 
     // CarList sayfasına yönlendir
     navigate(`/cars?pickupId=${locationId}&dropoffId=${locationId}&pickupDate=${pickupDate}&dropoffDate=${dropoffDate}&currency=EURO`)
@@ -366,6 +374,14 @@ function Home() {
 
     // Tarihler eksikse de arama yapma (şimdilik sessizce iptal)
     if (!searchData.pickupDate || !searchData.dropoffDate) {
+      return
+    }
+
+    // Return must be after pickup (same day with an earlier time is not allowed)
+    const pickupAt = new Date(`${searchData.pickupDate}T${searchData.pickupTime || '10:00'}`)
+    const dropoffAt = new Date(`${searchData.dropoffDate}T${searchData.dropoffTime || '10:00'}`)
+    if (!(dropoffAt > pickupAt)) {
+      alert(t('reservation.invalidDateRange', 'The return time must be after the pickup time.'))
       return
     }
 
@@ -510,11 +526,7 @@ function Home() {
   // Handlers for separate date/time updates
   const handlePickupDateChange = (date) => {
     if (!date) return
-    // date is a JS Date object
-    // Adjust for timezone offset to keep the correct date string
-    const offset = date.getTimezoneOffset()
-    const adjustedDate = new Date(date.getTime() - (offset * 60 * 1000))
-    const dateStr = adjustedDate.toISOString().split('T')[0];
+    const dateStr = toYmd(date)
 
     const newDropoffDate = getDropoffDate(dateStr)
     setSearchData(prev => ({
@@ -526,9 +538,7 @@ function Home() {
 
   const handleDropoffDateChange = (date) => {
     if (!date) return
-    const offset = date.getTimezoneOffset()
-    const adjustedDate = new Date(date.getTime() - (offset * 60 * 1000))
-    const dateStr = adjustedDate.toISOString().split('T')[0];
+    const dateStr = toYmd(date)
 
     setSearchData(prev => ({
       ...prev,
@@ -699,7 +709,7 @@ function Home() {
                   <span className={fieldLabel}>{t('home.pickupDate')}</span>
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-[1.6]">
-                      <DatePicker selected={searchData.pickupDate ? new Date(searchData.pickupDate) : null} onChange={handlePickupDateChange} dateFormat="EEE, dd MMM" minDate={new Date()}
+                      <DatePicker selected={searchData.pickupDate ? fromYmd(searchData.pickupDate) : null} onChange={handlePickupDateChange} dateFormat="EEE, dd MMM" minDate={new Date()}
                         customInput={<CustomDateInput placeholder={t('home.selectDate')} />} locale={language} wrapperClassName="w-full" portalId="root" withPortal={isMobileViewport} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -714,7 +724,7 @@ function Home() {
                   <span className={fieldLabel}>{t('home.returnDate')}</span>
                   <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-[1.6]">
-                      <DatePicker selected={searchData.dropoffDate ? new Date(searchData.dropoffDate) : null} onChange={handleDropoffDateChange} dateFormat="EEE, dd MMM" minDate={searchData.pickupDate ? new Date(searchData.pickupDate) : new Date()}
+                      <DatePicker selected={searchData.dropoffDate ? fromYmd(searchData.dropoffDate) : null} onChange={handleDropoffDateChange} dateFormat="EEE, dd MMM" minDate={searchData.pickupDate ? fromYmd(searchData.pickupDate) : new Date()}
                         customInput={<CustomDateInput placeholder={t('home.selectDate')} />} locale={language} wrapperClassName="w-full" portalId="root" withPortal={isMobileViewport} />
                     </div>
                     <div className="min-w-0 flex-1">

@@ -3,8 +3,9 @@ const nodemailer = require('nodemailer');
 const isProd = process.env.NODE_ENV === 'production';
 
 // Basit ve güvenli HTML escape fonksiyonu
-const escapeHtml = (str) => {
-    if (!str || typeof str !== 'string') return str || '';
+const escapeHtml = (value) => {
+    if (value === undefined || value === null) return '';
+    const str = typeof value === 'string' ? value : (typeof value === 'number' ? String(value) : '');
     return str
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -31,9 +32,8 @@ const createTransporter = () => {
             pass: process.env.SMTP_PASS,
         },
         tls: {
-            // Production'da güvenlik için sertifika kontrolünü aç, development'ta kapat
-            // GEÇİCİ DEBUG: Production'da da kapatıp deneyelim (sertifika hatası ihtimaline karşı)
-            rejectUnauthorized: false // process.env.NODE_ENV === 'production'
+            // Always verify the SMTP server certificate. Set SMTP_ALLOW_INSECURE_TLS=true only for a local test server.
+            rejectUnauthorized: process.env.SMTP_ALLOW_INSECURE_TLS !== 'true'
         }
     });
 };
@@ -488,18 +488,20 @@ const sendReservationEmail = async (data) => {
     const {
         reservationNumber, reservationId, car, user, pickupDate, dropoffDate,
         pickupLocation, dropoffLocation, totalPrice, currency,
-        language, extras, paymentAmount
+        language, paymentAmount, pickupTime, dropoffTime
     } = data;
 
     const rezNo = reservationId || reservationNumber || 'HW RENTAL-REZ';
 
     if (!transporter) {
-        console.log('📨 [MOCK MAIL] Reservation:', data);
+        console.log(`📨 [MOCK MAIL] Reservation ${rezNo}`);
         return { success: true, mock: true };
     }
 
     const t = getTexts(language);
-    const currencySymbol = currency === 'TRY' ? '₺' : (currency === 'USD' ? '$' : '€');
+    const currencySymbol = { TRY: '₺', USD: '$', GBP: '£' }[String(currency || '').toUpperCase()] || '€';
+    const money = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(2) : '-');
+    const e = escapeHtml;
     const langCode = (language || 'en').split('-')[0].toLowerCase();
 
     // Format dates
@@ -519,14 +521,15 @@ const sendReservationEmail = async (data) => {
         ko: 'ko-KR',
         th: 'th-TH'
     };
-    const formatDate = (date) => {
-        return new Date(date).toLocaleDateString(localeByLang[langCode] || 'en-US', {
-            year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
-        });
+    const formatDate = (date, time) => {
+        const d = new Date(`${date}T00:00:00Z`);
+        if (isNaN(d)) return '';
+        const day = d.toLocaleDateString(localeByLang[langCode] || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+        return /^\d{2}:\d{2}$/.test(time || '') ? `${day} ${time}` : day;
     };
 
     const subject = t.reservationSubject(rezNo);
-    const title = t.greeting(`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Müşterimiz');
+    const title = t.greeting(e(`${user?.firstName || ''} ${user?.lastName || ''}`.trim()) || 'Müşterimiz');
     const htmlContent = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
             <div style="text-align: center; margin-bottom: 20px;">
@@ -537,38 +540,38 @@ const sendReservationEmail = async (data) => {
             <p style="font-size: 16px; color: #555; line-height: 1.6;">${t.reservationIntro}</p>
             
             <div style="background-color: #f9fafb; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                <h3 style="margin-top: 0; color: #333; border-bottom: 1px solid #eee; padding-bottom: 10px;">${subject}</h3>
+                <h3 style="margin-top: 0; color: #333; border-bottom: 1px solid #eee; padding-bottom: 10px;">${e(subject)}</h3>
                 
                 <table style="width: 100%; border-collapse: collapse;">
                     <tr>
                         <td style="padding: 8px 0; color: #666;"><strong>${t.labels.reservationNumber}</strong></td>
-                        <td style="padding: 8px 0; text-align: right;">${rezNo}</td>
+                        <td style="padding: 8px 0; text-align: right;">${e(rezNo)}</td>
                     </tr>
                     <tr>
                         <td style="padding: 8px 0; color: #666;"><strong>${t.labels.car}</strong></td>
-                        <td style="padding: 8px 0; text-align: right;">${car ? `${car.brand} ${car.model}` : 'Selected Car'}</td>
+                        <td style="padding: 8px 0; text-align: right;">${car ? e(`${car.brand || ''} ${car.model || ''}`.trim()) : 'Selected Car'}</td>
                     </tr>
                     <tr>
                         <td style="padding: 8px 0; color: #666;"><strong>${t.labels.pickup}</strong></td>
                         <td style="padding: 8px 0; text-align: right;">
-                            ${formatDate(pickupDate)}<br>
-                            <small>${pickupLocation?.city} ${pickupLocation?.address || ''}</small>
+                            ${e(formatDate(pickupDate, pickupTime))}<br>
+                            <small>${e(pickupLocation?.name || '')} ${e(pickupLocation?.city || '')} ${e(pickupLocation?.address || '')}</small>
                         </td>
                     </tr>
                     <tr>
                         <td style="padding: 8px 0; color: #666;"><strong>${t.labels.dropoff}</strong></td>
                         <td style="padding: 8px 0; text-align: right;">
-                            ${formatDate(dropoffDate)}<br>
-                            <small>${dropoffLocation?.city} ${dropoffLocation?.address || ''}</small>
+                            ${e(formatDate(dropoffDate, dropoffTime))}<br>
+                            <small>${e(dropoffLocation?.name || '')} ${e(dropoffLocation?.city || '')} ${e(dropoffLocation?.address || '')}</small>
                         </td>
                     </tr>
                     <tr style="border-top: 1px solid #eee;">
                         <td style="padding: 12px 0; color: #333; font-size: 18px;"><strong>${t.labels.totalPrice}</strong></td>
-                        <td style="padding: 12px 0; text-align: right; font-size: 18px; color: #EF4444;"><strong>${currencySymbol}${totalPrice}</strong></td>
+                        <td style="padding: 12px 0; text-align: right; font-size: 18px; color: #EF4444;"><strong>${currencySymbol}${money(totalPrice)}</strong></td>
                     </tr>
                      <tr>
                         <td style="padding: 5px 0; color: #666;"><strong>${t.labels.paymentAmount}</strong></td>
-                        <td style="padding: 5px 0; text-align: right;">${currencySymbol}${paymentAmount}</td>
+                        <td style="padding: 5px 0; text-align: right;">${currencySymbol}${money(paymentAmount)}</td>
                     </tr>
                 </table>
             </div>
@@ -602,7 +605,7 @@ const sendReservationEmail = async (data) => {
         await transporter.sendMail({
             from: process.env.SMTP_FROM || '"HW Rental System" <contact@hwrental.com>',
             to: adminEmail,
-            subject: `[New Reservation] ${reservationNumber || 'HW RENTAL'} - ${user?.firstName || ''} ${user?.lastName || ''}`,
+            subject: `[New Reservation] ${rezNo} - ${user?.firstName || ''} ${user?.lastName || ''}`,
             html: htmlContent
         });
         console.log(`✅ Reservation notification sent to admin: ${adminEmail}`);

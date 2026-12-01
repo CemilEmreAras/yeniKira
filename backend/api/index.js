@@ -1,90 +1,79 @@
-// Vercel serverless function handler
-// Express app'i direkt oluştur (circular dependency'yi önlemek için)
+// The single Express app. Used by Vercel (this file) and by server.js for local development.
 const express = require('express');
-const cors = require('cors');
 require('dotenv').config({ path: ['.env.local', '.env'] });
 const { connectDB } = require('../config/db');
 
 const app = express();
+const isProd = process.env.NODE_ENV === 'production';
 
-// CORS middleware - Vercel için özel (EN ÜSTTE)
+app.disable('x-powered-by');
+app.set('trust proxy', true);
+
+// ---- Security headers (API responses are JSON, plus the small bank-redirect pages) ----
 app.use((req, res, next) => {
-  // Edge caching ile uyumluluk için '*' kullanıyoruz ve credentials'ı kapatıyoruz (cache-poisoning önler)
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, x-admin-key, X-Admin-Key');
-  res.setHeader('Access-Control-Max-Age', '86400');
-
-  // OPTIONS isteği için hemen yanıt ver
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  if (isProd) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
 
-// Express middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// ---- CORS: only our own frontends may call the API from a browser ----
+const allowedOrigins = new Set(
+  [
+    process.env.FRONTEND_URL,
+    ...(process.env.CORS_ORIGINS || '').split(','),
+    'https://hwrental.com',
+    'https://www.hwrental.com',
+    'https://yenikira-fe.vercel.app',
+    ...(isProd ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5173'])
+  ]
+    .map((o) => (o || '').trim().replace(/\/$/, ''))
+    .filter(Boolean)
+);
 
-// MongoDB Atlas bağlantısını hazırla (Serverless request middleware)
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, x-admin-key');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  if (req.method === 'OPTIONS') return res.status(origin && allowedOrigins.has(origin) ? 204 : 403).end();
+  next();
+});
+
+// ---- Body parsing: small bodies, and flat form fields only (no nested objects from forms) ----
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '50kb', parameterLimit: 200 }));
+
+// ---- MongoDB connection (cached across serverless invocations) ----
 app.use(async (req, res, next) => {
   try {
     await connectDB();
-  } catch (err) {
-    // Bağlantı gecikse bile istek akışı engellenmez (bellek fallback devrede)
+  } catch {
+    // The app falls back to memory/file storage when MongoDB is unavailable.
   }
   next();
 });
 
-// Debug: Tüm gelen istekleri logla (EN ÜSTTE - route'lardan önce)
+// ---- Path normalisation for Vercel rewrites (/cars -> /api/cars) ----
 app.use((req, res, next) => {
-  const originalUrl = req.url;
-  const originalPath = req.path;
-
-  console.log(`🔍 Incoming request: ${req.method} ${req.url}`, {
-    path: req.path,
-    originalUrl: req.originalUrl,
-    baseUrl: req.baseUrl,
-    url: req.url,
-    headers: {
-      host: req.headers.host,
-      'x-forwarded-for': req.headers['x-forwarded-for'],
-      'x-vercel-id': req.headers['x-vercel-id']
-    }
-  });
-
-  // Vercel'de rewrite sonrası path genellikle /api/cars gibi gelir
-  // Ama bazen sadece /cars olarak gelebilir (rewrite pattern'e bağlı)
-  // Her iki durumu da handle etmek için hem /api/cars hem de /cars route'larını tanımlıyoruz
-  // Ayrıca path'i normalize ediyoruz
-
-  // Eğer path /api ile başlamıyorsa ve / ile başlıyorsa, /api ekle
-  // Ancak root path '/' için bunu yapma, health check ve testler için 200 dönsün
+  if (!isProd) console.log(`🔍 ${req.method} ${req.path}`);
   if (req.url && req.url !== '/' && !req.url.startsWith('/api') && req.url.startsWith('/')) {
-    console.log(`⚠️ Path /api olmadan geldi, normalize ediliyor: ${req.url} -> /api${req.url}`);
     req.url = '/api' + req.url;
-    if (req.originalUrl && !req.originalUrl.startsWith('/api')) {
-      req.originalUrl = '/api' + req.originalUrl;
-    }
   }
-
   next();
 });
 
-// Root path handler (test için)
 app.get('/', (req, res) => {
-  res.json({
-    message: 'Backend API çalışıyor',
-    timestamp: new Date().toISOString(),
-    path: req.path,
-    url: req.url
-  });
+  res.json({ message: 'HW Rental API', timestamp: new Date().toISOString() });
 });
 
-// Vercel'de /api/* path'i rewrite edilmiş ve /api/index.js'e yönlendiriliyor
-// Vercel rewrite sonrası path'i korur, yani /api/cars isteği geldiğinde
-// req.url hala /api/cars olur, bu yüzden route'ları /api ile başlatıyoruz
 app.use('/api/cars', require('../routes/cars'));
 app.use('/api/reservations', require('../routes/reservations'));
 app.use('/api/auth', require('../routes/auth'));
@@ -94,34 +83,21 @@ app.use('/api/contact', require('../routes/contact'));
 app.use('/api/admin', require('../routes/admin'));
 app.use('/api/coupons', require('../routes/coupons'));
 
-// Fallback: Eğer path /api olmadan gelirse (normalize edilmişse bile)
-// Bu route'lar da çalışacak
-app.use('/cars', require('../routes/cars'));
-app.use('/reservations', require('../routes/reservations'));
-app.use('/auth', require('../routes/auth'));
-app.use('/images', require('../routes/images'));
-app.use('/payments', require('../routes/payments'));
-app.use('/contact', require('../routes/contact'));
-app.use('/admin', require('../routes/admin'));
-app.use('/coupons', require('../routes/coupons'));
-
-// 404 handler - tüm route'lardan sonra
 app.use((req, res) => {
-  console.error(`❌ 404 - Route bulunamadı: ${req.method} ${req.url}`);
-  res.status(404).json({
-    error: 'Route bulunamadı',
-    method: req.method,
-    url: req.url,
-    path: req.path,
-    originalUrl: req.originalUrl
-  });
+  res.status(404).json({ error: 'Not found' });
 });
 
-// Chrome DevTools .well-known isteğini sessizce yok say
-app.get('/.well-known/*', (req, res) => {
-  res.status(404).end();
+// ---- Errors: log the detail, never send it to the client ----
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err && (err.type === 'entity.too.large' || err.status === 413)) {
+    return res.status(413).json({ error: 'Request is too large.' });
+  }
+  if (err && (err.type === 'entity.parse.failed' || err.status === 400)) {
+    return res.status(400).json({ error: 'Invalid request.' });
+  }
+  console.error(`❌ Unhandled error on ${req.method} ${req.path}:`, err?.message);
+  res.status(500).json({ error: 'Something went wrong. Please try again.' });
 });
 
-// Vercel serverless function handler
 module.exports = app;
-

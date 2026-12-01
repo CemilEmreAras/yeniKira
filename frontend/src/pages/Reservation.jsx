@@ -13,9 +13,6 @@ import {
   TripTimeline, SummaryRow, Skeleton,
   ToneStage, toneFor, TripBand, AppBar, Sheet, pressable,
 } from '../components/booking/kit'
-// import { loadStripe } from '@stripe/stripe-js';
-// import { Elements } from '@stripe/react-stripe-js';
-// import PaymentForm from '../components/PaymentForm';
 
 // const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_placeholder');
 const isDev = false
@@ -222,6 +219,12 @@ function TierCard({ selected, onSelect, dark, icon, badge, name, tagline, price,
 }
 
 /** Tappable extra tile with a real (visually hidden) checkbox. */
+// Today's date in the visitor's own time zone (YYYY-MM-DD); toISOString() would use UTC.
+const localToday = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 function ExtraTile({ on, onToggle, icon, label, description, total, perDay, symbol, labels }) {
   return (
     <label
@@ -300,7 +303,9 @@ function Reservation() {
 
   // Kupon İndirimi State'leri
   const [couponCodeInput, setCouponCodeInput] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  // Coupon as validated by the server ({ code, discountType, discountValue }); the discount amount
+  // is recalculated from the current total so it follows currency, extras and date changes.
+  const [appliedCouponRaw, setAppliedCoupon] = useState(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponMessage, setCouponMessage] = useState(null);
 
@@ -882,8 +887,10 @@ function Reservation() {
   useEffect(() => {
     if (!isInitialLoadDone || !car || !formData.pickupDate || !formData.dropoffDate) return;
 
-    // Tarih aralığı kontrolü
-    if (new Date(formData.dropoffDate) < new Date(formData.pickupDate)) {
+    // Tarih + saat aralığı kontrolü (aynı gün daha erken bir iade saati de geçersiz)
+    const pickupAt = new Date(`${formData.pickupDate}T${formData.pickupTime || '10:00'}`)
+    const dropoffAt = new Date(`${formData.dropoffDate}T${formData.dropoffTime || '10:00'}`)
+    if (!(dropoffAt > pickupAt)) {
       setAvailabilityError(t('reservation.invalidDateRange', 'İade tarihi alış tarihinden önce olamaz.'));
       setAvailabilitySuccess(null);
       return;
@@ -929,7 +936,7 @@ function Reservation() {
           setAvailabilityError(null);
           setAvailabilitySuccess(t('reservation.carAvailableConfirmed', '✅ Araç seçilen yeni tarihler için onaylandı.'));
         } else {
-          setAvailabilityError(res.reason || t('reservation.carNotAvailableForDates', '⚠️ Bu araç seçilen yeni tarihlerde müsait değildir. Lütfen farklı tarihler seçin veya başka bir araç arayın.'));
+          setAvailabilityError(t('reservation.carNotAvailableForDates', '⚠️ Bu araç seçilen yeni tarihlerde müsait değildir. Lütfen farklı tarihler seçin veya başka bir araç arayın.'));
           setAvailabilitySuccess(null);
         }
       } catch (err) {
@@ -1091,16 +1098,31 @@ function Reservation() {
     return convertPriceSync(commissionEUR) // Convert to selected currency
   }
 
-  const calculateRawTotalPrice = () => {
+  // Full price in EUR (same rule as the server: rental + extras + 10% commission on rental)
+  const calculateRawTotalEUR = () => {
     const basePriceEUR = calculateBasePrice()
     const extrasPriceEUR = extrasConfig.reduce((sum, extra) => {
       return selectedExtras[extra.key] ? sum + extra.pricePerDay * Math.max(calculateDays(), 1) : sum
     }, 0)
-    // Komisyon sadece base price üzerinden
     const commissionEUR = basePriceEUR * 0.10
-    const totalEUR = basePriceEUR + extrasPriceEUR + commissionEUR
-    return convertPriceSync(totalEUR) // Convert to selected currency
+    return basePriceEUR + extrasPriceEUR + commissionEUR
   }
+
+  const calculateRawTotalPrice = () => convertPriceSync(calculateRawTotalEUR()) // in selected currency
+
+  const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100
+
+  // Coupon discount in EUR, computed against the full total (fixed coupons are in EUR), like the server.
+  const couponDiscountEUR = (() => {
+    if (!appliedCouponRaw) return 0
+    const totalEUR = calculateRawTotalEUR()
+    const value = Number(appliedCouponRaw.discountValue) || 0
+    const d = appliedCouponRaw.discountType === 'percentage' ? round2((totalEUR * value) / 100) : round2(value)
+    return Math.min(d, totalEUR)
+  })()
+  const appliedCoupon = appliedCouponRaw
+    ? { ...appliedCouponRaw, discountAmount: round2(convertPriceSync(couponDiscountEUR)) }
+    : null
 
   const calculateTotalPrice = () => {
     const rawTotal = calculateRawTotalPrice()
@@ -1133,19 +1155,11 @@ function Reservation() {
   }
 
 
+  // Amount charged now. Computed in EUR exactly like the server, then converted and rounded once.
   const calculateAmountToPayNow = () => {
-    let amount = 0
-    if (formData.paymentType === 'payFull') {
-      amount = calculateRawTotalPrice()
-    } else {
-      const payPartEUR = calculatePayPartAmountEUR()
-      amount = convertPriceSync(payPartEUR)
-    }
-
-    if (appliedCoupon && appliedCoupon.discountAmount > 0) {
-      amount = Math.max(0, Number((amount - appliedCoupon.discountAmount).toFixed(2)))
-    }
-    return amount
+    const dueEUR = formData.paymentType === 'payFull' ? calculateRawTotalEUR() : calculatePayPartAmountEUR()
+    const afterDiscountEUR = Math.max(0, dueEUR - Math.min(couponDiscountEUR, dueEUR))
+    return round2(convertPriceSync(afterDiscountEUR))
   }
 
   const handleApplyCoupon = async (e) => {
@@ -1155,20 +1169,18 @@ function Reservation() {
     setCouponLoading(true)
     setCouponMessage(null)
     try {
-      const currentRawTotal = calculateRawTotalPrice()
-      const res = await validateCoupon(couponCodeInput.trim(), currentRawTotal, currency)
+      const res = await validateCoupon(couponCodeInput.trim(), round2(calculateRawTotalEUR()), 'EUR')
       if (res.isValid) {
         setAppliedCoupon({
           code: res.coupon.code,
           discountType: res.coupon.discountType,
-          discountValue: res.coupon.discountValue,
-          discountAmount: res.discountAmount
+          discountValue: res.coupon.discountValue
         })
         setCouponMessage({
           type: 'success',
           text: t('reservation.couponSuccess', {
             symbol: currencySymbol,
-            amount: res.discountAmount.toFixed(2)
+            amount: round2(convertPriceSync(Number(res.discountAmount) || 0)).toFixed(2)
           })
         })
       } else {
@@ -1457,6 +1469,14 @@ function Reservation() {
       alert(t('reservation.fillRequiredFields'));
       setSubmitting(false);
       return;
+    }
+
+    const pickupAt = new Date(`${formData.pickupDate}T${formData.pickupTime || '10:00'}`)
+    const dropoffAt = new Date(`${formData.dropoffDate}T${formData.dropoffTime || '10:00'}`)
+    if (!(dropoffAt > pickupAt)) {
+      setAvailabilityError(t('reservation.invalidDateRange', 'İade tarihi alış tarihinden önce olamaz.'))
+      setSubmitting(false)
+      return
     }
 
     const pickupId = searchParams.pickupId || car?.location?.pickupId;
@@ -2216,7 +2236,7 @@ function Reservation() {
                       name="pickupDate"
                       value={formData.pickupDate}
                       onChange={handleChange}
-                      min={new Date().toISOString().split('T')[0]}
+                      min={localToday()}
                       required
                       onInvalid={onFieldInvalid}
                       onInput={onFieldInput}
@@ -2231,7 +2251,7 @@ function Reservation() {
                       name="dropoffDate"
                       value={formData.dropoffDate}
                       onChange={handleChange}
-                      min={formData.pickupDate || new Date().toISOString().split('T')[0]}
+                      min={formData.pickupDate || localToday()}
                       required
                       onInvalid={onFieldInvalid}
                       onInput={onFieldInput}

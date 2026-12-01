@@ -5,11 +5,15 @@ const Coupon = require('../models/Coupon');
 const PendingReservation = require('../models/PendingReservation');
 const { recordReservation, getAllReservations, getReservationByOrderId } = require('../services/reservationStore');
 const { createCoupon, validateCoupon, applyCouponUsage, deleteCoupon, getAllCoupons } = require('../services/couponStore');
-const { setPendingReservation, getPendingReservation, removePendingReservation } = require('../services/reservationCache');
+const { setPendingReservation, getPendingReservation, claimPendingReservation, removePendingReservation, newOrderId } = require('../services/reservationCache');
 
 jest.setTimeout(25000);
 
-describe('MongoDB Atlas Integration & Persistence Tests', () => {
+// Needs a real database: runs only when MONGODB_URI is set (e.g. a test cluster in CI).
+const describeIfMongo = process.env.MONGODB_URI ? describe : describe.skip;
+
+describeIfMongo('MongoDB Atlas Integration & Persistence Tests', () => {
+  const createdPendingIds = [];
   beforeAll(async () => {
     await connectDB();
   });
@@ -18,7 +22,7 @@ describe('MongoDB Atlas Integration & Persistence Tests', () => {
     // Test verilerini temizle
     await Reservation.deleteMany({ orderId: { $regex: /^TEST_/ } });
     await Coupon.deleteMany({ code: { $regex: /^TEST_/ } });
-    await PendingReservation.deleteMany({ orderId: { $regex: /^TEST_/ } });
+    await PendingReservation.deleteMany({ orderId: { $in: createdPendingIds } });
     // Bağlantıyı kapat
     await mongoose.connection.close();
   });
@@ -120,32 +124,23 @@ describe('MongoDB Atlas Integration & Persistence Tests', () => {
     deleteCoupon(testCode);
   });
 
-  test('Should store and retrieve PendingReservation across instances via MongoDB Atlas', async () => {
-    const pendingOrderId = `TEST_PENDING_${Date.now()}`;
-    const samplePendingData = {
-      orderId: pendingOrderId,
-      amount: 250,
-      carId: 'CAR_999',
-      customer: { name: 'Mehmet', email: 'mehmet@example.com' }
-    };
+  test('Should store, read and claim a PendingReservation exactly once via MongoDB Atlas', async () => {
+    const pendingOrderId = newOrderId();
+    createdPendingIds.push(pendingOrderId);
+    await setPendingReservation(pendingOrderId, { orderId: pendingOrderId, amount: 250 });
 
-    setPendingReservation(pendingOrderId, samplePendingData);
-
-    // MongoDB'ye yazılmasını bekle
-    await new Promise(r => setTimeout(r, 1000));
-
-    // Doğrudan modelden kontrol et
     const dbPending = await PendingReservation.findOne({ orderId: pendingOrderId }).lean();
     expect(dbPending).toBeTruthy();
-    expect(dbPending.orderId).toBe(pendingOrderId);
+    expect(dbPending.status).toBe('PENDING');
     expect(dbPending.data.amount).toBe(250);
 
-    // Cache servisi üzerinden getir
     const retrieved = await getPendingReservation(pendingOrderId);
-    expect(retrieved).toBeTruthy();
-    expect(retrieved.amount).toBe(250);
+    expect(retrieved.data.amount).toBe(250);
 
-    // Sil
-    removePendingReservation(pendingOrderId);
+    // Two concurrent claims: only one wins.
+    const [a, b] = await Promise.all([claimPendingReservation(pendingOrderId), claimPendingReservation(pendingOrderId)]);
+    expect([a, b].filter(Boolean)).toHaveLength(1);
+
+    await removePendingReservation(pendingOrderId);
   });
 });

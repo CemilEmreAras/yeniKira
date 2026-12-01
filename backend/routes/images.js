@@ -48,23 +48,25 @@ router.get('/proxy', async (req, res) => {
           'Accept-Language': 'en-US,en;q=0.9',
           'Referer': process.env.FRONTEND_URL || ''
         },
-        maxRedirects: 5,
-        validateStatus: function (status) {
-          return status >= 200 && status < 400; // 2xx ve 3xx status kodlarını kabul et
-        }
+        maxRedirects: 0, // never follow redirects off the allowed host
+        maxContentLength: 5 * 1024 * 1024,
+        validateStatus: (status) => status >= 200 && status < 300
       });
       
       console.log('✅ Image proxy: Image fetched successfully, size:', response.data.length, 'bytes');
       
-      // Content-Type'ı belirle
-      const contentType = response.headers['content-type'] || 'image/jpeg';
-      console.log('✅ Image proxy: Content-Type:', contentType);
+      // Only pass images through (never HTML/JS from the upstream host)
+      const contentType = String(response.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+      if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(contentType)) {
+        return res.status(415).json({ error: 'Not an image' });
+      }
       
       // CORS headers ekle
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET');
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
       res.setHeader('Content-Length', response.data.length);
       
       // Image'i gönder
@@ -80,16 +82,16 @@ router.get('/proxy', async (req, res) => {
       
       // Daha açıklayıcı hata mesajı
       if (error.code === 'ECONNREFUSED' || error.code === 'ETIMEDOUT') {
-        return res.status(504).json({ error: 'Image server unreachable', url: httpUrl });
+        return res.status(504).json({ error: 'Image server unreachable' });
       } else if (error.response?.status === 404) {
-        return res.status(404).json({ error: 'Image not found', url: httpUrl });
+        return res.status(404).json({ error: 'Image not found' });
       } else {
-        return res.status(500).json({ error: 'Failed to fetch image', url: httpUrl, details: error.message });
+        return res.status(502).json({ error: 'Failed to fetch image' });
       }
     }
   } catch (error) {
     console.error('❌ Image proxy request error:', error.message);
-    res.status(500).json({ error: 'Internal server error', details: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

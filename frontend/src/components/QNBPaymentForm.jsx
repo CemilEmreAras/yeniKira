@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { initQnbPayment } from '../services/api';
 
@@ -13,17 +13,53 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
     const [isFlipped, setIsFlipped] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+    const uid = useId();
+    const ids = { title: `${uid}-title`, holder: `${uid}-holder`, number: `${uid}-number`, expiry: `${uid}-expiry`, cvc: `${uid}-cvc` };
+    const amountLabel = Number.isFinite(Number(totalAmount)) ? Number(totalAmount).toFixed(2) : '';
 
-    // Escape key press handler to close modal
+    // Escape closes the modal, but never while the payment request is running
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (e.key === 'Escape' && onClose) {
+            if (e.key === 'Escape' && onClose && !loading) {
                 onClose();
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onClose]);
+    }, [onClose, loading]);
+
+    const messageForError = (err) => {
+        switch (err?.code) {
+            case 'PRICE_CHANGED':
+                return t('qnbPayment.priceChanged', {
+                    defaultValue: 'The price has changed to {{amount}}. Please close this window and review your booking before paying.',
+                    amount: `${getCurrencySymbol(err.currency || currency)}${Number(err.dueNow || 0).toFixed(2)}`
+                });
+            case 'RATE_LIMITED':
+                return t('qnbPayment.tooManyAttempts', 'Too many payment attempts. Please wait a few minutes and try again.');
+            case 'CAR_UNAVAILABLE':
+                return t('qnbPayment.carUnavailable', 'This car is no longer available for your dates. Please choose another car.');
+            case 'RETURN_BEFORE_PICKUP':
+            case 'INVALID_DATES':
+            case 'PICKUP_IN_PAST':
+                return t('qnbPayment.invalidDates', 'Please check your pickup and return dates.');
+            case 'COUPON_INVALID':
+                return t('qnbPayment.couponInvalid', 'Your coupon is no longer valid. Please remove it and try again.');
+            case 'INVALID_CUSTOMER':
+                return t('qnbPayment.invalidCustomer', 'Please check your name, email and phone number.');
+            case 'INVALID_CARD':
+                return t('qnbPayment.invalidCard', 'Please check your card details.');
+            case 'PAYMENT_NOT_CONFIGURED':
+                return t('qnbPayment.notAvailable', 'Online payment is not available right now. Please contact us to complete your booking.');
+            case 'BANK_UNREACHABLE':
+            case 'BANK_BAD_RESPONSE':
+                return t('qnbPayment.bankUnreachable', 'We could not reach the bank. Please try again in a moment.');
+            case 'NETWORK_ERROR':
+                return t('qnbPayment.networkError', 'Connection problem. Please check your internet connection and try again.');
+            default:
+                return t('qnbPayment.initError', 'Payment could not be started. Please try again.');
+        }
+    };
 
     // Format Card Number (adds spaces every 4 digits)
     const handleCardNumberChange = (e) => {
@@ -84,6 +120,9 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
         setLoading(true);
 
         try {
+            // Remember where to come back to if the payment fails.
+            try { sessionStorage.setItem('hw_checkout_url', window.location.pathname + window.location.search); } catch { /* storage unavailable */ }
+
             const response = await initQnbPayment({
                 reservationData,
                 amount: totalAmount,
@@ -123,8 +162,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                 throw new Error(response.error || t('qnbPayment.initError', 'QNB VPOS oturumu oluşturulamadı'));
             }
         } catch (err) {
-            console.error('QNB Payment submit error:', err);
-            setErrorMessage(err.message || t('qnbPayment.initError', 'Ödeme başlatılırken bir hata oluştu. Lütfen tekrar deneyiniz.'));
+            setErrorMessage(messageForError(err));
             setLoading(false);
             if (onError) onError(err);
         }
@@ -138,7 +176,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
     };
 
     return (
-        <div className="relative w-full max-w-[500px] max-h-[calc(100dvh-1.25rem)] overflow-y-auto mx-auto rounded-3xl bg-[#070B14]/95 backdrop-blur-2xl border border-white/10 shadow-[0_32px_90px_-15px_rgba(0,0,0,0.9)] text-white p-4 sm:p-5 overflow-x-hidden">
+        <div role="dialog" aria-modal="true" aria-labelledby={ids.title} className="relative w-full max-w-[500px] max-h-[calc(100dvh-1.25rem)] overflow-y-auto mx-auto rounded-3xl bg-[#070B14]/95 backdrop-blur-2xl border border-white/10 shadow-[0_32px_90px_-15px_rgba(0,0,0,0.9)] text-white p-4 sm:p-5 overflow-x-hidden">
             {/* Ambient Top Glow & Accent Line */}
             <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-36 bg-brand/15 blur-3xl rounded-full pointer-events-none" />
             <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-brand to-transparent pointer-events-none" />
@@ -153,12 +191,12 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                         </svg>
                     </div>
                     <div className="min-w-0">
-                        <h3 className="m-0 text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
+                        <h3 id={ids.title} className="m-0 text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
                             {t('qnbPayment.headerTitle', '3D Secure Credit Card Payment')}
                         </h3>
                         <div className="inline-flex items-center gap-1.5">
                             <span className="text-xs font-bold text-brand tabular-nums">
-                                {getCurrencySymbol(currency)}{totalAmount}
+                                {getCurrencySymbol(currency)}{amountLabel}
                             </span>
                         </div>
                     </div>
@@ -168,8 +206,9 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
-                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/[0.05] hover:bg-red-500 border border-white/10 hover:border-red-500 text-slate-300 hover:text-white flex items-center justify-center text-sm transition-all cursor-pointer shrink-0"
+                        disabled={loading}
+                        aria-label={t('common.close', 'Close')}
+                        className="disabled:opacity-40 disabled:cursor-not-allowed w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/[0.05] hover:bg-red-500 border border-white/10 hover:border-red-500 text-slate-300 hover:text-white flex items-center justify-center text-sm transition-all cursor-pointer shrink-0"
                     >
                         ✕
                     </button>
@@ -264,16 +303,16 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
 
             {/* Error Banner */}
             {errorMessage && (
-                <div className="relative z-10 bg-red-500/15 border border-red-500/40 text-red-200 px-3 py-2 rounded-xl text-xs mb-3 flex items-center gap-2">
+                <div role="alert" className="relative z-10 bg-red-500/15 border border-red-500/40 text-red-200 px-3 py-2 rounded-xl text-xs mb-3 flex items-center gap-2">
                     <span>⚠️</span>
                     <span>{errorMessage}</span>
                 </div>
             )}
 
             {/* Input Form */}
-            <div autoComplete="off" className="relative z-10 space-y-2.5 sm:space-y-3">
+            <form onSubmit={handleSubmit} noValidate className="relative z-10 space-y-2.5 sm:space-y-3">
                 <div>
-                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
+                    <label htmlFor={ids.holder} className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
                         {t('qnbPayment.cardHolderLabel', 'Cardholder Name')}
                     </label>
                     <div className="relative">
@@ -284,8 +323,9 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                         </span>
                         <input
                             type="text"
-                            name="field_a"
-                            autoComplete="off"
+                            id={ids.holder}
+                            name="cc-name"
+                            autoComplete="cc-name"
                             placeholder={t('qnbPayment.cardHolderPlaceholder', 'Your Name')}
                             value={cardHolder}
                             onChange={(e) => setCardHolder(e.target.value)}
@@ -297,7 +337,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                 </div>
 
                 <div>
-                    <label className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
+                    <label htmlFor={ids.number} className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
                         {t('qnbPayment.cardNumberLabel', 'Card Number')}
                     </label>
                     <div className="relative">
@@ -309,8 +349,9 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                         </span>
                         <input
                             type="text"
-                            name="field_b"
-                            autoComplete="off"
+                            id={ids.number}
+                            name="cc-number"
+                            autoComplete="cc-number"
                             inputMode="numeric"
                             placeholder="0000 0000 0000 0000"
                             value={cardNumber}
@@ -324,7 +365,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <div>
-                        <label className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
+                        <label htmlFor={ids.expiry} className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
                             {t('qnbPayment.expiryLabel', 'Expiry Date')}
                         </label>
                         <div className="relative">
@@ -336,8 +377,9 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                             </span>
                             <input
                                 type="text"
-                                name="field_c"
-                                autoComplete="off"
+                                id={ids.expiry}
+                                name="cc-exp"
+                                autoComplete="cc-exp"
                                 inputMode="numeric"
                                 placeholder="MM/YY"
                                 value={expiry}
@@ -349,7 +391,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                         </div>
                     </div>
                     <div>
-                        <label className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
+                        <label htmlFor={ids.cvc} className="block text-[11px] sm:text-xs font-semibold text-slate-300 mb-1">
                             {t('qnbPayment.cvcLabel', 'CVC / CVV')}
                         </label>
                         <div className="relative">
@@ -360,8 +402,9 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                             </span>
                             <input
                                 type="password"
-                                name="field_d"
-                                autoComplete="new-password"
+                                id={ids.cvc}
+                                name="cc-csc"
+                                autoComplete="cc-csc"
                                 inputMode="numeric"
                                 placeholder="123"
                                 value={cvc}
@@ -380,19 +423,19 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 py-2.5 sm:py-3 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
+                            disabled={loading}
+                            className="disabled:opacity-40 disabled:cursor-not-allowed flex-1 py-2.5 sm:py-3 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-200 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
                         >
                             {t('qnbPayment.cancelButton', 'Cancel')}
                         </button>
                     )}
                     <button
-                        type="button"
-                        onClick={handleSubmit}
+                        type="submit"
                         disabled={loading}
                         className={`flex-[2] py-2.5 sm:py-3 px-4 rounded-xl text-white text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 border-0 whitespace-nowrap ${
                             loading
                                 ? 'bg-slate-600 cursor-not-allowed'
-                                : 'bg-gradient-to-r from-brand to-brand-2 hover:from-[#e85d2a] hover:to-[#dc2626] shadow-[0_10px_25px_rgb(var(--brand)/0.35)] hover:shadow-[0_12px_30px_rgb(var(--brand)/0.5)] cursor-pointer'
+                                : 'bg-gradient-to-r from-brand to-brand-2 hover:from-brand-600 hover:to-brand shadow-[0_10px_25px_rgb(var(--brand)/0.35)] hover:shadow-[0_12px_30px_rgb(var(--brand)/0.5)] cursor-pointer'
                         }`}
                     >
                         {loading ? (
@@ -404,7 +447,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                             </>
                         ) : (
                             <>
-                                <span>{t('qnbPayment.payButton', 'Pay')} ({getCurrencySymbol(currency)}{totalAmount})</span>
+                                <span>{t('qnbPayment.payButton', 'Pay')} ({getCurrencySymbol(currency)}{amountLabel})</span>
                                 <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
                                 </svg>
@@ -412,7 +455,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
                         )}
                     </button>
                 </div>
-            </div>
+            </form>
         </div>
     );
 };

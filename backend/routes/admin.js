@@ -1,4 +1,6 @@
 const express = require('express');
+const crypto = require('crypto');
+const { clientIp } = require('../services/rateLimit');
 const router = express.Router();
 const { getAllReservations, getReservationByOrderId, recordReservation, deleteReservation } = require('../services/reservationStore');
 const { saveReservation } = require('../services/externalApiService');
@@ -39,12 +41,22 @@ const resetAttempts = (ip) => {
     loginAttempts.delete(ip);
 };
 
-const authMiddleware = (req, res, next) => {
-    const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
-    const isLocalhost = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip === 'unknown';
+// Constant-time comparison (compares SHA-256 digests so lengths never leak).
+const keysMatch = (given, expected) => {
+    const a = crypto.createHash('sha256').update(String(given)).digest();
+    const b = crypto.createHash('sha256').update(String(expected)).digest();
+    return crypto.timingSafeEqual(a, b);
+};
 
-    // 1. Kaba kuvvet (Brute-force) engeli kontrolü (localhost dışı veya prodüksiyon/test)
-    if (!isLocalhost && process.env.NODE_ENV !== 'development') {
+const authMiddleware = (req, res, next) => {
+    const ip = clientIp(req);
+    // Only a real loopback connection (local development) skips the lockout.
+    const remote = req.socket?.remoteAddress || '';
+    const isLocalhost = !req.headers['x-forwarded-for'] && !req.headers['x-real-ip']
+        && (remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1');
+
+    // 1. Brute-force lockout
+    if (!isLocalhost) {
         const { blocked, waitSeconds } = rateLimitCheck(ip);
         if (blocked) {
             return res.status(429).json({
@@ -53,21 +65,16 @@ const authMiddleware = (req, res, next) => {
         }
     }
 
-    // 2. Sadece HTTP Header üzerinden anahtarı kabul et
-    const key = (req.headers['x-admin-key'] || '').trim();
+    // 2. Key only from the header; the panel is disabled when ADMIN_SECRET_KEY is not set.
+    const key = (typeof req.headers['x-admin-key'] === 'string' ? req.headers['x-admin-key'] : '').trim();
     const envKey = (process.env.ADMIN_SECRET_KEY || '').trim();
-
-    // Sadece .env'deki ADMIN_SECRET_KEY kabul edilir; tanımlı değilse admin paneli kapalıdır
-    const isValid = envKey
-        ? key === envKey
-        : false;
+    const isValid = Boolean(envKey) && Boolean(key) && keysMatch(key, envKey);
 
     if (!isValid) {
         if (!isLocalhost) recordFailedAttempt(ip);
         return res.status(401).json({ error: 'Yetkisiz erişim. Geçersiz Admin Anahtarı.' });
     }
 
-    // Başarılı girişte hata sayacını sıfırla
     resetAttempts(ip);
     next();
 };

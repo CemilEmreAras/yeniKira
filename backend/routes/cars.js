@@ -144,7 +144,7 @@ router.get('/meta/locations', async (req, res) => {
     res.json(locations);
   } catch (error) {
     console.error('Lokasyon getirme hatası:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Cars could not be loaded. Please try again.' });
   }
 });
 
@@ -161,7 +161,7 @@ router.get('/meta/groups', async (req, res) => {
     res.json(groups);
   } catch (error) {
     console.error('Grup getirme hatası:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Cars could not be loaded. Please try again.' });
   }
 });
 
@@ -222,6 +222,7 @@ router.post('/check-availability', async (req, res) => {
     if (!Array.isArray(availableCars) || availableCars.length === 0) {
       return res.json({
         available: false,
+        code: 'NO_CARS',
         reason: 'Seçilen tarihlerde filoda müsait araç bulunmuyor.'
       });
     }
@@ -259,6 +260,7 @@ router.post('/check-availability', async (req, res) => {
     if (!matchedCar) {
       return res.json({
         available: false,
+        code: 'CAR_UNAVAILABLE',
         reason: 'Seçtiğiniz araç bu tarihlerde müsait değil.',
         totalAvailable: availableCars.length
       });
@@ -278,7 +280,7 @@ router.post('/check-availability', async (req, res) => {
     console.error('❌ Müsaitlik kontrol hatası:', err.message);
     return res.status(500).json({
       available: false,
-      error: err.message || 'Müsaitlik kontrol edilirken bir hata oluştu.'
+      error: 'Availability could not be checked. Please try again.'
     });
   }
 });
@@ -343,7 +345,7 @@ router.get('/:id', async (req, res) => {
         : 'MongoDB kullanılmıyorsa, car objesi frontend state ile geçirilmelidir.'
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Cars could not be loaded. Please try again.' });
   }
 });
 

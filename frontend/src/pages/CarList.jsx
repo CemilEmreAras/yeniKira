@@ -16,6 +16,8 @@ function CarList() {
   const [allCars, setAllCars] = useState([])
   const [cars, setCars] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
   const [locations, setLocations] = useState([])
 
 
@@ -209,9 +211,12 @@ function CarList() {
   }, [allCars, filters, days])
 
   useEffect(() => {
+    // Ignore responses from an older search (e.g. currency changed while loading)
+    let cancelled = false
     const fetchCars = async () => {
       try {
         setLoading(true)
+        setLoadError(false)
         const params = {
           pickupId: searchParams.get('pickupId') || '',
           dropoffId: searchParams.get('dropoffId') || '',
@@ -225,19 +230,23 @@ function CarList() {
         }
 
         const carsData = await getCars(params)
+        if (cancelled) return
         setAllCars(carsData || [])
       } catch (error) {
+        if (cancelled) return
         console.error('Error loading cars:', error)
         setAllCars([])
         setCars([])
+        setLoadError(true)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     fetchCars()
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, currency])
+  }, [searchParams, currency, retryKey])
 
   const handleFilterChange = (key, value) => {
     if (key === 'category' || key === 'transmission') {
@@ -858,7 +867,24 @@ function CarList() {
         </section>
 
         {/* Car listings */}
-        {cars.length === 0 ? (
+        {loadError ? (
+          <div role="alert" className={`${surfaceClass} px-6 py-12 text-center sm:py-16`}>
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300">
+              <Icon name="info" className="h-7 w-7" strokeWidth={1.8} />
+            </span>
+            <h2 className="mt-5 text-[22px] font-bold tracking-tight text-ink dark:text-white">
+              {t('booking.results.error.title', 'We could not load the cars')}
+            </h2>
+            <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-slate-500 dark:text-slate-400">
+              {t('booking.results.error.body', 'This is usually a temporary connection problem. Please try again.')}
+            </p>
+            <div className="mt-7">
+              <Button variant="primary" size="lg" onClick={() => setRetryKey((k) => k + 1)} className={`rounded-2xl ${pressable}`}>
+                {t('booking.results.error.retry', 'Try again')}
+              </Button>
+            </div>
+          </div>
+        ) : cars.length === 0 ? (
           <div className={`${surfaceClass} px-6 py-12 text-center sm:py-16`}>
             <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-ink dark:bg-white/10 dark:text-white">
               <Icon name={filteredOut ? 'filter' : 'calendar'} className="h-7 w-7" strokeWidth={1.8} />

@@ -1,0 +1,62 @@
+{
+  "en": {
+    "qnbPayment": {
+      "priceChanged": "The price has changed to {{amount}}. Please close this window and review your booking before paying.",
+      "tooManyAttempts": "Too many payment attempts. Please wait a few minutes and try again.",
+      "carUnavailable": "This car is no longer available for your dates. Please choose another car.",
+      "invalidDates": "Please check your pickup and return dates.",
+      "couponInvalid": "Your coupon is no longer valid. Please remove it and try again.",
+      "invalidCustomer": "Please check your name, email and phone number.",
+      "invalidCard": "Please check your card details.",
+      "notAvailable": "Online payment is not available right now. Please contact us to complete your booking.",
+      "bankUnreachable": "We could not reach the bank. Please try again in a moment.",
+      "networkError": "Connection problem. Please check your internet connection and try again.",
+      "initError": "Payment could not be started. Please try again."
+    },
+    "paymentResult": {
+      "verifyFailed": "We could not verify your payment. If your card was charged, our team will contact you."
+    },
+    "reservation": {
+      "invalidDateRange": "The return time must be after the pickup time."
+    },
+    "booking": {
+      "results": {
+        "error": {
+          "title": "We could not load the cars",
+          "body": "This is usually a temporary connection problem. Please try again.",
+          "retry": "Try again"
+        }
+      }
+    }
+  },
+  "tr": {
+    "qnbPayment": {
+      "priceChanged": "Fiyat {{amount}} olarak değişti. Lütfen bu pencereyi kapatıp ödemeden önce rezervasyonunuzu kontrol edin.",
+      "tooManyAttempts": "Çok fazla ödeme denemesi yapıldı. Lütfen birkaç dakika bekleyip tekrar deneyin.",
+      "carUnavailable": "Bu araç seçtiğiniz tarihlerde artık müsait değil. Lütfen başka bir araç seçin.",
+      "invalidDates": "Lütfen alış ve iade tarihlerinizi kontrol edin.",
+      "couponInvalid": "Kuponunuz artık geçerli değil. Lütfen kuponu kaldırıp tekrar deneyin.",
+      "invalidCustomer": "Lütfen ad, e-posta ve telefon bilgilerinizi kontrol edin.",
+      "invalidCard": "Lütfen kart bilgilerinizi kontrol edin.",
+      "notAvailable": "Online ödeme şu anda kullanılamıyor. Rezervasyonunuzu tamamlamak için lütfen bizimle iletişime geçin.",
+      "bankUnreachable": "Bankaya ulaşılamadı. Lütfen biraz sonra tekrar deneyin.",
+      "networkError": "Bağlantı sorunu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.",
+      "initError": "Ödeme başlatılamadı. Lütfen tekrar deneyin."
+    },
+    "paymentResult": {
+      "verifyFailed": "Ödemenizi doğrulayamadık. Kartınızdan çekim yapıldıysa ekibimiz sizinle iletişime geçecek."
+    },
+    "reservation": {
+      "invalidDateRange": "İade saati alış saatinden sonra olmalıdır."
+    },
+    "booking": {
+      "results": {
+        "error": {
+          "title": "Araçlar yüklenemedi",
+          "body": "Bu genellikle geçici bir bağlantı sorunudur. Lütfen tekrar deneyin.",
+          "retry": "Tekrar dene"
+        }
+      }
+    }
+  }
+}

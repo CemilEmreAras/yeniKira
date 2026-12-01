@@ -9,7 +9,7 @@ const confirmedReservations = new Map();
 // Data klasörünü kontrol et
 const dataDir = path.join(__dirname, '../data');
 if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+    try { fs.mkdirSync(dataDir, { recursive: true }); } catch { /* read-only filesystem (serverless) */ }
 }
 
 // Diskten kayıtları yükle
@@ -134,8 +134,8 @@ const recordReservation = (recordData) => {
     // 2. Local disk fallback
     saveStore();
 
-    // 3. MongoDB Atlas'a asenkron kaydet / güncelle
-    (async () => {
+    // 3. MongoDB Atlas'a kaydet / güncelle (recordReservationAsync bunu bekler)
+    const saved = (async () => {
         try {
             await connectDB();
             if (isDBConnected()) {
@@ -151,7 +151,15 @@ const recordReservation = (recordData) => {
         }
     })();
 
+    Object.defineProperty(record, 'saved', { value: saved, enumerable: false });
     console.log(`📋 Admin Kaydı Oluşturuldu/Güncellendi: ${orderId} (${status})`);
+    return record;
+};
+
+/** Same as recordReservation, but waits until the database write has finished. */
+const recordReservationAsync = async (recordData) => {
+    const record = recordReservation(recordData);
+    await record.saved;
     return record;
 };
 
@@ -226,6 +234,7 @@ const deleteReservation = async (orderId) => {
 };
 
 module.exports = {
+    recordReservationAsync,
     recordReservation,
     getAllReservations,
     getReservationByOrderId,

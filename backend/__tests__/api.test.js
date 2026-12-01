@@ -8,15 +8,16 @@ describe('API Health Check', () => {
     expect(res.body).toHaveProperty('message')
   })
 
-  it('should handle 404 for unknown routes', async () => {
+  it('should handle 404 for unknown routes without echoing the request', async () => {
     const res = await request(app).get('/unknown-route')
     expect(res.statusCode).toBe(404)
+    expect(res.body).toEqual({ error: 'Not found' })
   })
 })
 
 describe('CORS Headers', () => {
-  it('should include CORS headers in response', async () => {
-    const res = await request(app).get('/')
-    expect(res.headers['access-control-allow-origin']).toBeDefined()
+  it('should include CORS headers for an allowed origin', async () => {
+    const res = await request(app).get('/').set('Origin', 'http://localhost:3000')
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3000')
   })
 })

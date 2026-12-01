@@ -244,18 +244,19 @@ const saveReservation = async (reservationData) => {
       Payment_Type: String(paymentType || 0) // String olarak gönder
     };
 
-    // Debug: Gönderilecek parametreleri logla
-    console.log('📤 External API\'ye gönderilecek parametreler:');
-    console.log(JSON.stringify(params, null, 2));
-    console.log('📤 External API URL:', url);
+    // Log only non-sensitive fields (no credentials, no customer identity/contact data).
+    console.log('📤 Türev booking request:', {
+      Your_Rez_ID: params.Your_Rez_ID,
+      Pickup_ID: params.Pickup_ID,
+      Drop_Off_ID: params.Drop_Off_ID,
+      Payment_Type: params.Payment_Type
+    });
 
     const response = await axios.get(url, { params });
 
     // API yanıtını kontrol et
-    console.log('📥 External API rezervasyon yanıtı (raw):', {
+    console.log('📥 Türev booking response:', {
       status: response.status,
-      statusText: response.statusText,
-      data: response.data,
       dataType: typeof response.data,
       dataLength: response.data ? (Array.isArray(response.data) ? response.data.length : String(response.data).length) : 0
     });
@@ -268,7 +269,6 @@ const saveReservation = async (reservationData) => {
       throw new Error('Türev API rezervasyon kaydına boş yanıt döndü. Seçilen tarihlerde araç müsait olmayabilir veya kayıt reddedildi.');
     }
 
-    console.log('📥 External API rezervasyon yanıtı:', JSON.stringify(response.data, null, 2));
 
     // Hata kontrolü
     if (Array.isArray(response.data) && response.data.length > 0) {
@@ -297,8 +297,7 @@ const saveReservation = async (reservationData) => {
             Status: firstItem.Status,
             rez_id: firstItem.rez_id,
             rez_kayit_no: firstItem.rez_kayit_no,
-            error: errorMsg,
-            fullResponse: firstItem
+            error: errorMsg
           });
 
           throw new Error(`External API Rezervasyon Hatası: ${errorMsg}`);
@@ -316,14 +315,14 @@ const saveReservation = async (reservationData) => {
       }
     } else if (typeof response.data === 'object' && response.data !== null) {
       // Array değilse, direkt obje olabilir
-      console.log('📥 External API yanıtı obje formatında:', response.data);
+      console.log('📥 Türev response was an object, not an array');
     }
 
     return response.data;
   } catch (error) {
     console.error('Rezervasyon kaydetme API hatası:', error.message);
     if (error.response) {
-      console.error('API yanıt detayları:', error.response.data);
+      console.error('Türev API HTTP status:', error.response.status);
     }
     throw error;
   }

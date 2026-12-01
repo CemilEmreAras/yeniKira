@@ -2,525 +2,450 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const { HttpsProxyAgent } = require('https-proxy-agent');
-const paymentService = require('../services/paymentService');
-const paytrService = require('../services/paytrService');
 const qnbService = require('../services/qnbService');
 const { saveReservation } = require('../services/externalApiService');
 const { sendReservationConfirmationEmail } = require('../services/mailService');
-const { getExchangeRates, convertPrice } = require('../services/currencyService');
 const {
     addReservedCar,
     setPendingReservation,
     getPendingReservation,
-    removePendingReservation
+    claimPendingReservation,
+    completePendingReservation,
+    newOrderId,
+    isValidOrderId
 } = require('../services/reservationCache');
-const { recordReservation } = require('../services/reservationStore');
-const { applyCouponUsageAsync, validateCouponAsync } = require('../services/couponStore');
+const { recordReservationAsync } = require('../services/reservationStore');
+const { applyCouponUsageAsync } = require('../services/couponStore');
+const { computeQuote, clientAmountMatches, PricingError } = require('../services/pricingService');
+const { rateLimit } = require('../services/rateLimit');
 
-// POST /api/payments/create-intent (Stripe)
-router.post('/create-intent', async (req, res) => {
+// ==========================================
+// QNB FINANSBANK VPOS (PayFor) 3D SECURE
+// ==========================================
+// Security model:
+//  - The amount charged is computed on the server (pricingService), never taken from the browser.
+//  - Everything needed after payment is stored server-side under an unguessable order id.
+//  - The bank callback is only trusted when its ResponseHash verifies, and each order is
+//    processed exactly once (atomic PENDING -> PROCESSING claim).
+
+const ALLOWED_EXTRA_KEYS = ['additionalDriver', 'babySeat', 'navigation', 'scdw', 'youngDriver', 'cdw', 'extendedCancellation'];
+
+const clean = (v, max = 120) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, max) : '');
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[^\s@<>()[\]\\,;:"]{1,255}\.[A-Za-z]{2,}$/;
+
+const sanitizeUser = (u = {}) => ({
+    firstName: clean(u.firstName, 60),
+    lastName: clean(u.lastName, 60),
+    email: clean(u.email, 254).toLowerCase(),
+    phone: clean(u.phone, 32),
+    flightNumber: clean(u.flightNumber, 16),
+    country: clean(u.country, 60),
+    licenseNumber: clean(u.licenseNumber, 40),
+    age: Number.isFinite(Number(u.age)) ? Math.min(Math.max(Number(u.age), 18), 99) : null
+});
+
+const sanitizeLocation = (l = {}) => ({
+    name: clean(l.name || l.location_name, 120),
+    address: clean(l.address, 200),
+    city: clean(l.city, 80),
+    district: clean(l.district, 80)
+});
+
+const requestedExtras = (extras) => {
+    const src = extras && typeof extras === 'object' ? (extras.selected && typeof extras.selected === 'object' ? extras.selected : extras) : {};
+    const out = {};
+    for (const k of ALLOWED_EXTRA_KEYS) out[k] = src[k] === true;
+    return out;
+};
+
+const htmlRedirect = (url, text) => {
+    const safeUrl = JSON.stringify(url).replace(/</g, '\\u003c');
+    const attrUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>HW Rental</title><meta http-equiv="refresh" content="0;url=${attrUrl}"></head><body><script>window.location.replace(${safeUrl});</script><p>${text} <a href="${attrUrl}">Continue</a></p></body></html>`;
+};
+
+const frontendBase = () => process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://hwrental.com' : 'http://localhost:3000');
+
+const failRedirect = (res, orderId, reasonCode) => {
+    const url = `${frontendBase()}/payment-fail?oid=${encodeURIComponent(orderId || '')}&code=${encodeURIComponent(reasonCode || 'DECLINED')}`;
+    return res.status(200).send(htmlRedirect(url, 'Payment was not completed.'));
+};
+
+const successRedirect = (res, orderId, rezId) => {
+    const url = `${frontendBase()}/payment-success?oid=${encodeURIComponent(orderId)}&rezId=${encodeURIComponent(rezId || orderId)}`;
+    return res.status(200).send(htmlRedirect(url, 'Payment received.'));
+};
+
+// Map a bank decline to a short code the frontend translates (never echo raw bank text into the URL).
+const declineCode = (verification) => {
+    if (!verification.isValid) return 'VERIFY_FAILED';
+    const msg = (verification.message || '').toLowerCase();
+    if (msg.includes('3d')) return 'THREE_D_FAILED';
+    return 'DECLINED';
+};
+
+// POST /api/payments/quote — server price for the current checkout (shown before paying)
+router.post('/quote', rateLimit({ name: 'quote', limit: 60, windowMs: 10 * 60 * 1000 }), async (req, res) => {
     try {
-        const { amount, currency, reservationReference } = req.body;
-
-        if (!amount) {
-            return res.status(400).json({ error: 'Amount is required' });
-        }
-
-        const result = await paymentService.createPaymentIntent(amount, currency, reservationReference);
-
-        res.json(result);
-    } catch (error) {
-        console.error('Payment intent creation failed:', error);
-        res.status(500).json({ error: 'Failed to create payment intent', message: error.message });
+        const b = req.body || {};
+        const quote = await computeQuote({
+            pickupId: b.pickupId, dropoffId: b.dropoffId,
+            pickupDate: b.pickupDate, pickupTime: b.pickupTime,
+            dropoffDate: b.dropoffDate, dropoffTime: b.dropoffTime,
+            carsParkId: b.carsParkId, groupId: b.groupId,
+            extras: requestedExtras(b.extras), paymentType: b.paymentType,
+            couponCode: b.couponCode, currency: b.currency
+        });
+        return res.json({
+            days: quote.days,
+            currency: quote.displayCurrency,
+            dueNow: quote.dueInDisplayCurrency,
+            total: quote.totalInDisplayCurrency,
+            dueEUR: quote.dueEUR,
+            totalEUR: quote.totalAfterDiscountEUR,
+            discountEUR: quote.discountEUR
+        });
+    } catch (err) {
+        if (err instanceof PricingError) return res.status(err.status).json({ error: err.message, code: err.code });
+        console.error('❌ Quote error:', err.message);
+        return res.status(500).json({ error: 'Price could not be calculated.', code: 'QUOTE_FAILED' });
     }
 });
 
-// POST /api/payments/paytr-token
-router.post('/paytr-token', async (req, res) => {
+// POST /api/payments/qnb-init — start a 3D Secure payment
+router.post('/qnb-init', rateLimit({ name: 'qnb-init', limit: 8, windowMs: 15 * 60 * 1000, message: 'Too many payment attempts. Please wait a few minutes and try again.' }), async (req, res) => {
     try {
-        const {
-            user,
-            amount,
-            currency,
-            reservationReference,
-            items
-        } = req.body;
+        const { reservationData, cardData, amount, currency = 'EUR', lang = 'tr' } = req.body || {};
+        if (!reservationData || typeof reservationData !== 'object' || !cardData || typeof cardData !== 'object') {
+            return res.status(400).json({ error: 'Missing payment or booking data.', code: 'INVALID_REQUEST' });
+        }
 
-        let user_ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
-        if (user_ip.includes(',')) user_ip = user_ip.split(',')[0].trim();
-        if (user_ip === '::1') user_ip = '127.0.0.1';
+        const user = sanitizeUser(reservationData.user);
+        if (!user.firstName || !user.lastName || !EMAIL_RE.test(user.email) || !user.phone) {
+            return res.status(400).json({ error: 'Please check your name, email and phone number.', code: 'INVALID_CUSTOMER' });
+        }
 
-        const user_basket = items || [['Car Rental Service', amount.toString(), 1]];
-        const payment_amount = Math.round(amount * 100);
+        const pan = clean(cardData.cardNumber, 24).replace(/\s+/g, '');
+        const cvc = clean(cardData.cvc, 4);
+        const expMonth = clean(cardData.expMonth, 2);
+        const expYear = clean(cardData.expYear, 4);
+        if (!/^\d{13,19}$/.test(pan) || !/^\d{3,4}$/.test(cvc) || !/^\d{1,2}$/.test(expMonth) || !/^\d{2,4}$/.test(expYear)) {
+            return res.status(400).json({ error: 'Please check your card details.', code: 'INVALID_CARD' });
+        }
 
-        const tokenResult = await paytrService.getPaytrToken({
-            user_ip,
-            merchant_oid: reservationReference || `ORD-${Date.now()}`,
-            email: user.email,
-            payment_amount,
-            user_basket,
-            currency: currency,
-            user_name: `${user.firstName} ${user.lastName}`,
-            user_address: user.address || 'Dijital Teslimat',
-            user_phone: user.phone
+        if (!process.env.QNB_MERCHANT_ID || !process.env.QNB_STORE_KEY || !process.env.QNB_USER_CODE) {
+            return res.status(503).json({ error: 'Online payment is not available yet.', code: 'PAYMENT_NOT_CONFIGURED' });
+        }
+        // On serverless, the bank callback can reach a different instance than this request.
+        // Without a shared database the order data could be lost after the card is charged.
+        if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
+            console.error('❌ MONGODB_URI is not set; refusing to take payments in production.');
+            return res.status(503).json({ error: 'Online payment is not available yet.', code: 'PAYMENT_NOT_CONFIGURED' });
+        }
+
+        // 1) Price is computed here, from Türev data.
+        const quote = await computeQuote({
+            pickupId: reservationData.pickupId,
+            dropoffId: reservationData.dropoffId,
+            pickupDate: reservationData.pickupDate,
+            pickupTime: reservationData.pickupTime,
+            dropoffDate: reservationData.dropoffDate,
+            dropoffTime: reservationData.dropoffTime,
+            carsParkId: reservationData.carsParkId,
+            groupId: reservationData.groupId,
+            extras: requestedExtras(reservationData.extras),
+            paymentType: reservationData.paymentType,
+            couponCode: reservationData.couponCode || reservationData.appliedCoupon?.code,
+            currency
         });
 
-        res.json(tokenResult);
-    } catch (error) {
-        console.error('PayTR Token Error:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-// POST /api/payments/paytr-callback
-router.post('/paytr-callback', async (req, res) => {
-    try {
-        const isValid = paytrService.verifyCallback(req.body);
-
-        if (!isValid) {
-            console.error('❌ PayTR Callback Hash Mismatch');
-            return res.status(400).send('FAIL');
+        // 2) If what the customer saw differs from our price, stop and let them review.
+        if (!clientAmountMatches(quote, amount, currency)) {
+            return res.status(409).json({
+                error: 'The price has changed. Please review the new total before paying.',
+                code: 'PRICE_CHANGED',
+                dueNow: quote.dueInDisplayCurrency,
+                currency: quote.displayCurrency
+            });
         }
 
-        const { merchant_oid, status } = req.body;
-        console.log(`✅ PayTR Callback: ${merchant_oid} - Status: ${status}`);
+        // 3) Store everything needed after payment, server-side.
+        const orderId = newOrderId();
+        const car = quote.car || {};
+        const pickupLocation = sanitizeLocation(reservationData.pickupLocation);
+        const sameLocation = String(reservationData.pickupId) === String(reservationData.dropoffId);
+        const dropoffLocation = { ...sanitizeLocation(reservationData.dropoffLocation || reservationData.pickupLocation), sameLocation };
+        const selected = {};
+        for (const k of ALLOWED_EXTRA_KEYS) selected[k] = Boolean(quote.selectedExtras[k]);
+        const days = quote.days;
 
-        res.send('OK');
-    } catch (error) {
-        console.error('PayTR Callback Error:', error);
-        res.status(500).send('FAIL');
-    }
-});
+        const pending = {
+            orderId,
+            user,
+            car: {
+                brand: clean(car.brand, 60), model: clean(car.model, 60), name: clean(`${car.brand || ''} ${car.model || ''}`, 120),
+                category: clean(car.category, 60), group_str: clean(car.group_str, 60), image: clean(car.image, 300),
+                drop: Number(car.drop) || 0
+            },
+            pickupId: String(reservationData.pickupId), dropoffId: String(reservationData.dropoffId),
+            pickupDate: String(reservationData.pickupDate), pickupTime: String(reservationData.pickupTime || '10:00'),
+            dropoffDate: String(reservationData.dropoffDate), dropoffTime: String(reservationData.dropoffTime || '10:00'),
+            carsParkId: quote.carsParkId, groupId: quote.groupId, rezId: quote.rezId,
+            pickupLocation, dropoffLocation,
+            // Money: all in EUR, all computed by pricingService.
+            currency: 'EUR',
+            displayCurrency: quote.displayCurrency,
+            displayTotal: quote.totalInDisplayCurrency,
+            displayDueNow: quote.dueInDisplayCurrency,
+            days,
+            basePrice: quote.baseEUR,
+            calculatedBasePrice: quote.baseEUR,
+            commission: quote.commissionEUR,
+            originalTotalPrice: quote.totalEUR,
+            totalPrice: quote.totalAfterDiscountEUR,
+            paymentAmount: quote.dueEUR,
+            paymentType: quote.paymentType,
+            discountAmount: quote.discountEUR,
+            couponCode: quote.coupon?.code || null,
+            appliedCoupon: quote.coupon ? { ...quote.coupon, discountAmount: quote.discountEUR } : null,
+            extras: {
+                selected,
+                totalExtrasPrice: quote.extrasEUR,
+                config: Object.entries(quote.selectedExtras).map(([key, total]) => ({ key, pricePerDay: Number((total / days).toFixed(2)) }))
+            },
+            amountTRY: quote.amountTRY,
+            language: clean(reservationData.language || lang, 10)
+        };
+        await setPendingReservation(orderId, pending);
 
-// ==========================================
-// QNB FINANSBANK VPOS 3D SECURE ENTEGRASYONU
-// ==========================================
-
-// POST /api/payments/qnb-init
-// Ödeme oturumu başlatma ve 3D Secure Form Payload oluşturma
-router.post('/qnb-init', async (req, res) => {
-    try {
-        const { reservationData, cardData, amount, currency = '949', lang = 'tr' } = req.body;
-
-        const parsedAmount = Number(amount);
-        if (!reservationData || !cardData || isNaN(parsedAmount) || parsedAmount <= 0) {
-            return res.status(400).json({ error: 'Geçersiz veya eksik ödeme/rezervasyon verisi' });
+        const baseUrl = process.env.BACKEND_URL || process.env.BASE_URL;
+        if (!baseUrl && process.env.NODE_ENV === 'production') {
+            console.error('❌ BACKEND_URL is not set; refusing to build bank callback URL from request headers.');
+            return res.status(503).json({ error: 'Online payment is not available right now.', code: 'PAYMENT_NOT_CONFIGURED' });
         }
-
-        // Kupon manipülasyonuna karşı sunucu doğrulaması
-        const claimedCoupon = reservationData.couponCode || reservationData.appliedCoupon?.code;
-        if (claimedCoupon) {
-            const originalTotal = reservationData.originalPrice || reservationData.originalTotalPrice || reservationData.totalPrice || parsedAmount;
-            const validation = await validateCouponAsync(claimedCoupon, originalTotal, reservationData.currency || 'EUR');
-            if (!validation.isValid) {
-                return res.status(400).json({ error: `Kupon geçersiz: ${validation.reason}` });
-            }
-        }
-
-        const now = new Date();
-        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-        const orderId = `XDRV${Date.now().toString().slice(-6)}${dateStr}`;
-
-        // Ödeme öncesi rezervasyon verisini geçici depoya kaydet (TÜREVE REZ DÜŞMEZ!)
-        setPendingReservation(orderId, reservationData);
-
-        const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-        const host = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${process.env.PORT || 5001}`;
-        const dynamicBaseUrl = `${protocol}://${host}`;
-        const baseUrl = process.env.BACKEND_URL || process.env.BASE_URL || dynamicBaseUrl;
-        const okUrl = `${baseUrl}/api/payments/qnb-callback`;
-        const failUrl = `${baseUrl}/api/payments/qnb-callback`;
-
-        // GÜNCEL KURLARDAN TL (949) HESAPLAMA
-        let amountInTRY = Number(amount);
-        const rawCurr = (currency || '').toUpperCase();
-        
-        let sourceCurrency = 'EUR';
-        if (rawCurr === '949' || rawCurr === 'TRY' || rawCurr === 'TL') {
-            sourceCurrency = 'TRY';
-        } else if (rawCurr === '840' || rawCurr === 'USD') {
-            sourceCurrency = 'USD';
-        } else if (rawCurr === '826' || rawCurr === 'GBP') {
-            sourceCurrency = 'GBP';
-        } else {
-            sourceCurrency = rawCurr || 'EUR';
-        }
-
-        if (sourceCurrency !== 'TRY') {
-            try {
-                const rates = await getExchangeRates('EUR');
-                amountInTRY = Number(convertPrice(amount, sourceCurrency, 'TRY', rates).toFixed(2));
-                console.log(`💱 Canlı Kur Hesabı: ${amount} ${sourceCurrency} -> ${amountInTRY} TL (Rates: TRY=${rates.TRY}, ${sourceCurrency}=${rates[sourceCurrency] || 1})`);
-            } catch (currErr) {
-                console.error('⚠️ Kur API hatası, yaklaşık kur ile TL hesaplanıyor:', currErr.message);
-                const fallbackRate = sourceCurrency === 'USD' ? 51.26 : (sourceCurrency === 'GBP' ? 67.8595 : 56.8825);
-                amountInTRY = Number((amount * fallbackRate).toFixed(2));
-            }
-        } else {
-            amountInTRY = Number(amountInTRY.toFixed(2));
-        }
+        const callbackUrl = `${(baseUrl || `http://localhost:${process.env.PORT || 5001}`).replace(/\/$/, '')}/api/payments/qnb-callback`;
 
         const payload = qnbService.create3DPayload({
-            amount: amountInTRY,
-            currency: '949', // Banka çekim kodu: 949 (TL)
+            amount: quote.amountTRY,
+            currency: '949',
             orderId,
-            userEmail: reservationData.user?.email,
-            installment: cardData.installment || '',
-            okUrl,
-            failUrl,
-            pan: cardData.cardNumber,
-            cv2: cardData.cvc,
-            expMonth: cardData.expMonth,
-            expYear: cardData.expYear,
-            cardHolder: `${reservationData.user?.firstName || ''} ${reservationData.user?.lastName || ''}`.trim() || 'HW RENTAL',
+            userEmail: user.email,
+            installment: '',
+            okUrl: callbackUrl,
+            failUrl: callbackUrl,
+            pan,
+            cv2: cvc,
+            expMonth,
+            expYear,
+            cardHolder: clean(cardData.cardHolder, 60) || `${user.firstName} ${user.lastName}`.trim(),
             lang
         });
 
-        // BANKA ZORUNLU KURALI: İlk POST isteği sunucudan (Server IP) başlatılır
+        // Bank requires the first POST to come from the server IP.
         const params = new URLSearchParams();
-        Object.keys(payload.fields).forEach(key => {
-            params.append(key, payload.fields[key]);
-        });
-
-        try {
-            const fixieUrl = process.env.FIXIE_URL;
-            const axiosConfig = {
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-            };
-
-            if (fixieUrl) {
-                const agent = new HttpsProxyAgent(fixieUrl);
-                axiosConfig.httpsAgent = agent;
-                axiosConfig.httpAgent = agent;
-                console.log('🌐 QNB POS İsteği Fixie Static Proxy üzerinden gönderiliyor...');
-            }
-
-            const gatewayResponse = await axios.post(payload.vposUrl, params.toString(), axiosConfig);
-            const htmlResponseText = typeof gatewayResponse.data === 'string' ? gatewayResponse.data : JSON.stringify(gatewayResponse.data);
-
-            // Bankadan dönen 3D HTML sayfasını istemciye aktar
-            const hostUrl = new URL(payload.vposUrl).origin;
-            let cleanHtml = htmlResponseText
-                .replace(/action="\/([^"]*)"/gi, `action="${hostUrl}/$1"`)
-                .replace(/action='\/([^']*)'/gi, `action="${hostUrl}/$1"`)
-                .replace(/src="\/([^"]*)"/gi, `src="${hostUrl}/$1"`)
-                .replace(/src='\/([^']*)'/gi, `src="${hostUrl}/$1"`)
-                .replace(/href="\/([^"]*)"/gi, `href="${hostUrl}/$1"`)
-                .replace(/href='\/([^']*)'/gi, `href="${hostUrl}/$1"`);
-
-            const baseAndJquery = `<head><base href="${hostUrl}/"><script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>`;
-            if (cleanHtml.includes('<head>')) {
-                cleanHtml = cleanHtml.replace('<head>', baseAndJquery);
-            } else {
-                cleanHtml = baseAndJquery + cleanHtml;
-            }
-
-            return res.json({
-                success: true,
-                orderId,
-                htmlContent: cleanHtml
-            });
-        } catch (serverFetchError) {
-            console.error('❌ Sunucudan QNB Gateway POST isteği atılırken hata oluştu:', serverFetchError.message);
-            return res.status(500).json({ error: 'Banka sunucusuna bağlanılamadı', message: serverFetchError.message });
+        Object.keys(payload.fields).forEach((key) => params.append(key, payload.fields[key]));
+        const axiosConfig = { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, timeout: 20000, maxRedirects: 3 };
+        if (process.env.FIXIE_URL) {
+            const agent = new HttpsProxyAgent(process.env.FIXIE_URL);
+            axiosConfig.httpsAgent = agent;
+            axiosConfig.httpAgent = agent;
         }
+
+        let gatewayResponse;
+        try {
+            gatewayResponse = await axios.post(payload.vposUrl, params.toString(), axiosConfig);
+        } catch (gwErr) {
+            console.error('❌ QNB gateway request failed:', gwErr.message);
+            return res.status(502).json({ error: 'Could not reach the bank. Please try again.', code: 'BANK_UNREACHABLE' });
+        }
+
+        const htmlResponseText = typeof gatewayResponse.data === 'string' ? gatewayResponse.data : '';
+        if (!htmlResponseText) {
+            return res.status(502).json({ error: 'Unexpected response from the bank.', code: 'BANK_BAD_RESPONSE' });
+        }
+        const hostUrl = new URL(payload.vposUrl).origin;
+        let cleanHtml = htmlResponseText
+            .replace(/action="\/([^"]*)"/gi, `action="${hostUrl}/$1"`)
+            .replace(/action='\/([^']*)'/gi, `action="${hostUrl}/$1"`)
+            .replace(/src="\/([^"]*)"/gi, `src="${hostUrl}/$1"`)
+            .replace(/src='\/([^']*)'/gi, `src="${hostUrl}/$1"`)
+            .replace(/href="\/([^"]*)"/gi, `href="${hostUrl}/$1"`)
+            .replace(/href='\/([^']*)'/gi, `href="${hostUrl}/$1"`);
+        // The bank's 3D page expects jQuery; load the exact file with an integrity check.
+        const baseTag = `<head><base href="${hostUrl}/"><script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>`;
+        cleanHtml = cleanHtml.includes('<head>') ? cleanHtml.replace('<head>', baseTag) : `${baseTag}</head>${cleanHtml}`;
+
+        return res.json({ success: true, orderId, amountTRY: quote.amountTRY, htmlContent: cleanHtml });
     } catch (error) {
-        console.error('❌ QNB VPOS Init Error:', error);
-        res.status(500).json({ error: 'QNB Sanal POS başlatılamadı', message: error.message });
+        if (error instanceof PricingError) {
+            return res.status(error.status).json({ error: error.message, code: error.code });
+        }
+        console.error('❌ QNB init error:', error.message);
+        return res.status(500).json({ error: 'Payment could not be started. Please try again.', code: 'PAYMENT_INIT_FAILED' });
     }
 });
 
-// POST /api/payments/qnb-callback
-// QNB 3D Secure Doğrulama Dönüşü (Banka POST isteği)
-router.post('/qnb-callback', async (req, res) => {
+// POST /api/payments/qnb-callback — bank posts here after 3D Secure
+router.post('/qnb-callback', rateLimit({ name: 'qnb-callback', limit: 30, windowMs: 10 * 60 * 1000 }), async (req, res) => {
+    const body = req.body || {};
+    const orderId = typeof body.OrderId === 'string' && isValidOrderId(body.OrderId) ? body.OrderId : '';
+
     try {
-        console.log('📥 QNB 3D Secure Callback alındı:', req.body);
+        const verification = qnbService.verify3DCallback(body);
+        console.log(`📥 QNB callback: order=${orderId || 'invalid'} valid=${verification.isValid} approved=${verification.isApproved} proc=${clean(body.ProcReturnCode, 4)}`);
 
-        const verification = qnbService.verify3DCallback(req.body);
-        const orderId = req.body.OrderId || req.body.oid || verification.orderId;
-        let pendingData = await getPendingReservation(orderId);
-        if (!pendingData && (req.query?.rezData || req.body?.rezData)) {
-            try {
-                const rawData = req.query?.rezData || req.body?.rezData;
-                pendingData = JSON.parse(Buffer.from(rawData, 'base64url').toString('utf8'));
-                console.log(`📦 Rezervasyon verisi URL Base64 parametresinden başarıyla kurtarıldı: ${orderId}`);
-            } catch (e) {
-                console.error('⚠️ URL rezData parse hatası:', e.message);
-            }
+        if (!orderId || !verification.isValid) {
+            return failRedirect(res, orderId, 'VERIFY_FAILED');
         }
 
-        // Dinamik Frontend URL Alımı (Banka origin'ine yönlenmeyi önler)
-        const frontendUrl = process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://hwrental.com' : 'http://localhost:3000');
-
-        if (!verification.isApproved || !pendingData) {
-            console.warn(`⚠️ QNB Ödeme Başarısız veya Rezervasyon Bulunamadı: ${orderId} - Hata: ${verification.message}`);
-            
-            // Müşteri aynı ekranda tekrar deneme yapabileceği için pending veriyi silmiyoruz!
-            // if (orderId) removePendingReservation(orderId);
-
-            const failRedirectUrl = `${frontendUrl}/payment-fail?oid=${encodeURIComponent(orderId || '')}&reason=${encodeURIComponent(verification.message || 'Ödeme reddedildi')}`;
-            
-            // HTML Otomatik Yönlendirme Yanıtı
-            return res.send(`
-                <!DOCTYPE html>
-                <html>
-                <head><title>Ödeme Başarısız</title></head>
-                <body>
-                    <script>
-                        window.location.href = "${failRedirectUrl}";
-                    </script>
-                    <p>Ödeme reddedildi, yönlendiriliyorsunuz... <a href="${failRedirectUrl}">Tıklayın</a></p>
-                </body>
-                </html>
-            `);
+        // Same order already handled (bank retry / double submit): answer the same way again.
+        const existing = await getPendingReservation(orderId);
+        if (existing && existing.status === 'DONE') {
+            return successRedirect(res, orderId, existing.result?.externalRezId);
         }
 
-        // ÖDEME BAŞARILI! ŞİMDİ TÜREV API'YE REZERVASYON GÖNDERİLİYOR
-        console.log(`✅ QNB Ödeme Onaylandı! Türev API'ye rezervasyon aktarılıyor... Order ID: ${orderId}`);
-
-        let {
-            pickupId,
-            dropoffId,
-            user,
-            carsParkId,
-            groupId,
-            rezId,
-            pickupDate,
-            dropoffDate,
-            pickupTime,
-            dropoffTime,
-            pickupHour,
-            pickupMin,
-            dropoffHour,
-            dropoffMin,
-            pickupLocation,
-            dropoffLocation,
-            currency,
-            extras = {},
-            calculatedBasePrice,
-            car
-        } = pendingData;
-
-        // Pickup / Dropoff saatlerini güvenli ayrıştır
-        if ((pickupHour === undefined || pickupMin === undefined) && pickupTime && pickupTime.includes(':')) {
-            const [h, m] = pickupTime.split(':');
-            pickupHour = parseInt(h);
-            pickupMin = parseInt(m);
-        } else {
-            pickupHour = pickupHour !== undefined ? parseInt(pickupHour) : 10;
-            pickupMin = pickupMin !== undefined ? parseInt(pickupMin) : 0;
+        if (!verification.isApproved) {
+            if (existing && existing.status === 'PENDING') {
+                await completePendingReservation(orderId, 'FAILED', { reason: declineCode(verification) });
+            }
+            return failRedirect(res, orderId, declineCode(verification));
         }
 
-        if ((dropoffHour === undefined || dropoffMin === undefined) && dropoffTime && dropoffTime.includes(':')) {
-            const [h, m] = dropoffTime.split(':');
-            dropoffHour = parseInt(h);
-            dropoffMin = parseInt(m);
-        } else {
-            dropoffHour = dropoffHour !== undefined ? parseInt(dropoffHour) : 10;
-            dropoffMin = dropoffMin !== undefined ? parseInt(dropoffMin) : 0;
+        // Signed bank approval. Claim the order so it is processed exactly once.
+        const pendingData = await claimPendingReservation(orderId);
+        if (!pendingData) {
+            if (existing && (existing.status === 'PROCESSING' || existing.status === 'DONE')) {
+                return successRedirect(res, orderId, existing.result?.externalRezId);
+            }
+            // Money was taken but we have no booking data: never show "failed" silently.
+            console.error(`🚨 PAID_NO_DATA order=${orderId}`);
+            await recordReservationAsync({
+                orderId, externalRezId: null, status: 'TURVE_ERROR',
+                errorMessage: 'PAID_NO_DATA: Bank approved the payment but no booking data was found. Contact the customer and refund or book manually.',
+                user: {}, car: {}, totalPrice: Number(body.PurchAmount) || 0, currency: 'TRY', pendingData: null
+            }).catch((e) => console.error('⚠️ Could not record PAID_NO_DATA:', e.message));
+            return successRedirect(res, orderId, orderId);
         }
 
-        const formattedPickupTime = `${String(pickupHour).padStart(2, '0')}:${String(pickupMin).padStart(2, '0')}`;
-        const formattedDropoffTime = `${String(dropoffHour).padStart(2, '0')}:${String(dropoffMin).padStart(2, '0')}`;
-
-        let externalReservation = null;
-        let lastTurveError = null;
-
-        try {
-            // Türev API'ye kayıt denemesi (Geçici ağ veya servis gecikmelerine karşı 2 deneme)
-            for (let attempt = 1; attempt <= 2; attempt++) {
-                try {
-                    externalReservation = await saveReservation({
-                        pickupId,
-                        dropoffId,
-                        name: user.firstName,
-                        surname: user.lastName,
-                        mobilePhone: user.phone,
-                        mailAddress: user.email,
-                        rentalId: user.licenseNumber || user.passportNo || '',
-                        carsParkId,
-                        groupId,
-                        rezId,
-                        pickupDate,
-                        dropoffDate,
-                        pickupHour,
-                        pickupMin,
-                        dropoffHour,
-                        dropoffMin,
-                        address: pickupLocation?.address || '',
-                        district: pickupLocation?.district || '',
-                        city: pickupLocation?.city || '',
-                        country: user.country || '',
-                        flightNumber: user.flightNumber || '',
-                        currency: currency || car?.currency || 'EURO',
-                        babySeat: extras.babySeat ? 'ON' : 'OFF',
-                        navigation: extras.navigation ? 'ON' : 'OFF',
-                        additionalDriver: extras.additionalDriver ? 'ON' : 'OFF',
-                        cdw: extras.cdw ? 'ON' : 'OFF',
-                        scdw: extras.scdw ? 'ON' : 'OFF',
-                        lcf: extras.lcf ? 'ON' : 'OFF',
-                        youngDriver: extras.youngDriver ? 'ON' : 'OFF',
-                        yourRezId: orderId,
-                        yourRentPrice: calculatedBasePrice || 0,
-                        yourExtraPrice: extras.totalExtraPrice || 0,
-                        yourDropPrice: dropoffLocation?.sameLocation ? 0 : (car?.drop || 0),
-                        paymentType: 1 // ÖDEME ALINDI!
-                    });
-                    lastTurveError = null;
-                    break; // Başarılı!
-                } catch (err) {
-                    lastTurveError = err;
-                    console.warn(`⚠️ Türev API kayıt denemesi ${attempt} başarısız:`, err.message);
-                    if (attempt < 2) {
-                        await new Promise(res => setTimeout(res, 1200)); // 1.2 sn bekle ve tekrar dene
-                    }
-                }
-            }
-
-            if (!externalReservation && lastTurveError) {
-                throw lastTurveError;
-            }
-
-            console.log('🎉 Türev API Rezervasyon Kaydı Başarılı:', externalReservation);
-
-            if (rezId && carsParkId) {
-                addReservedCar(rezId, carsParkId, pickupDate, dropoffDate);
-            }
-
-            // E-posta gönder
-            try {
-                const externalRezId = Array.isArray(externalReservation)
-                    ? externalReservation[0]?.rez_id
-                    : externalReservation?.rez_id;
-
-                await sendReservationConfirmationEmail({
-                    reservationId: externalRezId || orderId,
-                    user,
-                    car,
-                    pickupDate,
-                    dropoffDate,
-                    pickupTime: `${pickupHour}:${pickupMin}`,
-                    dropoffTime: `${dropoffHour}:${dropoffMin}`,
-                    pickupLocation,
-                    dropoffLocation,
-                    totalPrice: pendingData.totalPrice || calculatedBasePrice,
-                    currency: currency || 'EUR'
-                });
-            } catch (emailErr) {
-                console.error('⚠️ Rezervasyon onay e-postası gönderilemedi:', emailErr.message);
-            }
-
-            removePendingReservation(orderId);
-
-            // Kupon kullanılmışsa kupon kullanımını işle
-            const usedCouponCode = pendingData?.couponCode || pendingData?.appliedCoupon?.code;
-            if (usedCouponCode) {
-                try {
-                    await applyCouponUsageAsync(usedCouponCode, {
-                        orderId,
-                        customerName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
-                        customerEmail: user?.email,
-                        discountAmount: pendingData.discountAmount || pendingData.appliedCoupon?.discountAmount || 0,
-                        originalAmount: pendingData.originalTotalPrice || pendingData.totalPrice || calculatedBasePrice,
-                        finalAmount: pendingData.totalPrice || calculatedBasePrice
-                    });
-                } catch (cErr) {
-                    console.error('⚠️ Kupon kullanımı işlenirken hata:', cErr.message);
-                }
-            }
-
-            const externalRezId = Array.isArray(externalReservation)
-                ? (externalReservation[0]?.rez_id || externalReservation[0]?.id || externalReservation[0]?.Rez_ID)
-                : (externalReservation?.rez_id || externalReservation?.id || externalReservation?.Rez_ID);
-
-            if (!externalRezId) {
-                throw new Error('Türev API rezervasyon kaydını onaylamadı (rez_id alınamadı).');
-            }
-
-            // Admin Paneli Depolarına Başarılı Kayıt
-            try {
-                recordReservation({
-                    orderId,
-                    externalRezId,
-                    status: 'SUCCESS',
-                    user,
-                    car,
-                    pickupDate,
-                    dropoffDate,
-                    pickupTime: formattedPickupTime,
-                    dropoffTime: formattedDropoffTime,
-                    pickupLocation,
-                    dropoffLocation,
-                    totalPrice: pendingData.totalPrice || calculatedBasePrice,
-                    currency: currency || 'EUR',
-                    pendingData
-                });
-            } catch (recErr) {
-                console.error('⚠️ Admin kaydı oluşturulamadı:', recErr.message);
-            }
-
-            const successRedirectUrl = `${frontendUrl}/payment-success?oid=${encodeURIComponent(orderId)}&rezId=${encodeURIComponent(externalRezId || orderId)}`;
-
-            return res.send(`
-                <!DOCTYPE html>
-                <html>
-                <head><title>Ödeme Başarılı</title></head>
-                <body>
-                    <script>
-                        window.location.href = "${successRedirectUrl}";
-                    </script>
-                    <p>Ödemeniz alındı ve rezervasyonunuz onaylandı! Yönlendiriliyorsunuz... <a href="${successRedirectUrl}">Tıklayın</a></p>
-                </body>
-                </html>
-            `);
-
-        } catch (turveErr) {
-            console.error('❌ Ödeme alındı, Türev API uyarısı:', turveErr.message);
-            removePendingReservation(orderId);
-            
-            // Admin Paneli Depolarına Hatalı Kayıt (Türev'e Düşmedi Uyarısı ile)
-            try {
-                recordReservation({
-                    orderId,
-                    externalRezId: null,
-                    status: 'TURVE_ERROR',
-                    errorMessage: turveErr.message,
-                    user,
-                    car,
-                    pickupDate,
-                    dropoffDate,
-                    pickupTime: formattedPickupTime,
-                    dropoffTime: formattedDropoffTime,
-                    pickupLocation,
-                    dropoffLocation,
-                    totalPrice: pendingData.totalPrice || calculatedBasePrice,
-                    currency: currency || 'EUR',
-                    pendingData
-                });
-            } catch (recErr) {
-                console.error('⚠️ Admin kaydı oluşturulamadı:', recErr.message);
-            }
-
-            // Ödeme başarılı olduğu için müşteriyi panikletmemek adına yine de ödeme başarı sayfasına yönlendir
-            const successRedirectUrl = `${frontendUrl}/payment-success?oid=${encodeURIComponent(orderId)}&rezId=${encodeURIComponent(orderId)}`;
-            return res.send(`
-                <!DOCTYPE html>
-                <html>
-                <head><title>Ödeme Başarılı</title></head>
-                <body>
-                    <script>
-                        window.location.href = "${successRedirectUrl}";
-                    </script>
-                    <p>Ödemeniz başarıyla alındı! Yönlendiriliyorsunuz... <a href="${successRedirectUrl}">Tıklayın</a></p>
-                </body>
-                </html>
-            `);
+        // Charged amount must be the one we asked for (if the bank echoes it).
+        if (body.PurchAmount !== undefined && Math.abs(Number(body.PurchAmount) - Number(pendingData.amountTRY)) > 0.01) {
+            console.error(`🚨 Amount mismatch order=${orderId} bank=${clean(body.PurchAmount, 20)} expected=${pendingData.amountTRY}`);
+            await recordReservationAsync({
+                orderId, externalRezId: null, status: 'TURVE_ERROR',
+                errorMessage: `AMOUNT_MISMATCH: bank=${clean(body.PurchAmount, 20)} TRY expected=${pendingData.amountTRY} TRY. Not sent to Türev.`,
+                user: pendingData.user, car: pendingData.car, pickupDate: pendingData.pickupDate, dropoffDate: pendingData.dropoffDate,
+                pickupTime: pendingData.pickupTime, dropoffTime: pendingData.dropoffTime,
+                pickupLocation: pendingData.pickupLocation, dropoffLocation: pendingData.dropoffLocation,
+                totalPrice: pendingData.totalPrice, currency: 'EUR', pendingData
+            });
+            await completePendingReservation(orderId, 'FAILED', { reason: 'AMOUNT_MISMATCH' });
+            return failRedirect(res, orderId, 'VERIFY_FAILED');
         }
 
+        return await finalizePaidOrder(res, orderId, pendingData);
     } catch (error) {
-        console.error('❌ QNB Callback Hata:', error);
-        res.status(500).send('Internal Server Error');
+        console.error('❌ QNB callback error:', error.message);
+        return failRedirect(res, orderId, 'ERROR');
     }
 });
+
+const finalizePaidOrder = async (res, orderId, pd) => {
+    const [pickupHour, pickupMin] = String(pd.pickupTime || '10:00').split(':').map((n) => parseInt(n, 10) || 0);
+    const [dropoffHour, dropoffMin] = String(pd.dropoffTime || '10:00').split(':').map((n) => parseInt(n, 10) || 0);
+    const sel = pd.extras?.selected || {};
+    const onOff = (k) => (sel[k] ? 'ON' : 'OFF');
+
+    let externalReservation = null;
+    let lastError = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+            externalReservation = await saveReservation({
+                pickupId: pd.pickupId, dropoffId: pd.dropoffId,
+                name: pd.user.firstName, surname: pd.user.lastName,
+                mobilePhone: pd.user.phone, mailAddress: pd.user.email,
+                rentalId: pd.user.licenseNumber || '',
+                carsParkId: pd.carsParkId, groupId: pd.groupId, rezId: pd.rezId,
+                pickupDate: pd.pickupDate, dropoffDate: pd.dropoffDate,
+                pickupHour, pickupMin, dropoffHour, dropoffMin,
+                address: pd.pickupLocation?.address || '', district: pd.pickupLocation?.district || '', city: pd.pickupLocation?.city || '',
+                country: pd.user.country || '', flightNumber: pd.user.flightNumber || '',
+                currency: 'EURO',
+                babySeat: onOff('babySeat'), navigation: onOff('navigation'), additionalDriver: onOff('additionalDriver'),
+                cdw: onOff('cdw'), scdw: onOff('scdw'), lcf: 'OFF', youngDriver: onOff('youngDriver'),
+                yourRezId: orderId,
+                yourRentPrice: pd.basePrice || 0,
+                yourExtraPrice: pd.extras?.totalExtrasPrice || 0,
+                yourDropPrice: pd.dropoffLocation?.sameLocation ? 0 : (pd.car?.drop || 0),
+                paymentType: 1
+            });
+            lastError = null;
+            break;
+        } catch (err) {
+            lastError = err;
+            console.warn(`⚠️ Türev save attempt ${attempt} failed: ${err.message}`);
+            if (attempt < 2) await new Promise((r) => setTimeout(r, 1200));
+        }
+    }
+
+    const first = Array.isArray(externalReservation) ? externalReservation[0] : externalReservation;
+    const externalRezId = first?.rez_id || first?.id || first?.Rez_ID || null;
+    const base = {
+        orderId, user: pd.user, car: pd.car,
+        pickupDate: pd.pickupDate, dropoffDate: pd.dropoffDate, pickupTime: pd.pickupTime, dropoffTime: pd.dropoffTime,
+        pickupLocation: pd.pickupLocation, dropoffLocation: pd.dropoffLocation,
+        totalPrice: pd.totalPrice, currency: 'EUR', pendingData: pd
+    };
+
+    if (!externalRezId) {
+        const message = lastError?.message || 'Türev did not return a reservation id';
+        console.error(`❌ Paid but Türev booking failed order=${orderId}: ${message}`);
+        await recordReservationAsync({ ...base, externalRezId: null, status: 'TURVE_ERROR', errorMessage: message });
+        await completePendingReservation(orderId, 'DONE', { externalRezId: null, turevError: true });
+        // Payment succeeded; the team completes the booking manually from the admin panel.
+        return successRedirect(res, orderId, orderId);
+    }
+
+    if (pd.rezId && pd.carsParkId) addReservedCar(pd.rezId, pd.carsParkId, pd.pickupDate, pd.dropoffDate);
+
+    await recordReservationAsync({ ...base, externalRezId, status: 'SUCCESS' });
+    await completePendingReservation(orderId, 'DONE', { externalRezId });
+
+    if (pd.couponCode) {
+        try {
+            await applyCouponUsageAsync(pd.couponCode, {
+                orderId,
+                customerName: `${pd.user.firstName} ${pd.user.lastName}`.trim(),
+                customerEmail: pd.user.email,
+                discountAmount: pd.discountAmount || 0,
+                originalAmount: pd.originalTotalPrice || 0,
+                finalAmount: pd.totalPrice || 0
+            });
+        } catch (cErr) {
+            console.error('⚠️ Coupon usage could not be recorded:', cErr.message);
+        }
+    }
+
+    try {
+        await sendReservationConfirmationEmail({
+            reservationId: externalRezId,
+            user: pd.user,
+            car: pd.car,
+            pickupDate: pd.pickupDate,
+            dropoffDate: pd.dropoffDate,
+            pickupTime: pd.pickupTime,
+            dropoffTime: pd.dropoffTime,
+            pickupLocation: pd.pickupLocation,
+            dropoffLocation: pd.dropoffLocation,
+            totalPrice: pd.displayTotal ?? pd.totalPrice,
+            paymentAmount: pd.displayDueNow ?? pd.paymentAmount,
+            currency: pd.displayCurrency || 'EUR',
+            language: pd.language
+        });
+    } catch (emailErr) {
+        console.error('⚠️ Confirmation email failed:', emailErr.message);
+    }
+
+    return successRedirect(res, orderId, externalRezId);
+};
 
 module.exports = router;

@@ -8,23 +8,6 @@
   ],
   "headers": [
     {
-      "source": "/api/(.*)",
-      "headers": [
-        {
-          "key": "Access-Control-Allow-Origin",
-          "value": "*"
-        },
-        {
-          "key": "Access-Control-Allow-Methods",
-          "value": "GET, POST, PUT, DELETE, OPTIONS, PATCH"
-        },
-        {
-          "key": "Access-Control-Allow-Headers",
-          "value": "Content-Type, Authorization, X-Requested-With, x-admin-key, X-Admin-Key"
-        }
-      ]
-    },
-    {
       "source": "/api/cars/meta/locations",
       "headers": [
         {
@@ -38,6 +21,10 @@
         {
           "key": "Vercel-CDN-Cache-Control",
           "value": "public, s-maxage=1800"
+        },
+        {
+          "key": "Vary",
+          "value": "Origin"
         }
       ]
     },
@@ -55,6 +42,10 @@
         {
           "key": "Vercel-CDN-Cache-Control",
           "value": "public, s-maxage=1800"
+        },
+        {
+          "key": "Vary",
+          "value": "Origin"
         }
       ]
     }
@@ -63,4 +54,3 @@
     "NODE_ENV": "production"
   }
 }
-

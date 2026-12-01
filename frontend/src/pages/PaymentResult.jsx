@@ -56,20 +56,26 @@ const PaymentResult = () => {
     const isSuccess = location.pathname === '/payment-success';
     const oid = searchParams.get('oid');
     const rezId = searchParams.get('rezId');
-    const reason = searchParams.get('reason');
+    // The backend sends a short code (never raw bank text), so the message cannot be spoofed via the URL.
+    const code = searchParams.get('code');
 
-    const formatReason = (rawReason) => {
-        if (!rawReason) return t('paymentResult.failedMessage', 'Ödeme işlemi banka tarafından onaylanmadı.');
-
-        const lower = rawReason.toLowerCase();
-        if (lower.includes('3d user enrollment') || lower.includes('3d authentication') || lower.includes('3d verification') || lower.includes('3dstatus')) {
-            return t('paymentResult.s3dStepFail', '3D Secure doğrulaması tamamlanamadı veya iptal edildi.');
+    const reasonText = () => {
+        switch (code) {
+            case 'THREE_D_FAILED':
+                return t('paymentResult.s3dStepFail', '3D Secure doğrulaması tamamlanamadı veya iptal edildi.');
+            case 'VERIFY_FAILED':
+            case 'ERROR':
+                return t('paymentResult.verifyFailed', 'Ödemenizi doğrulayamadık. Kartınızdan çekim yapıldıysa ekibimiz sizinle iletişime geçecek.');
+            default:
+                return t('paymentResult.failedMessage', 'Ödeme işlemi banka tarafından onaylanmadı.');
         }
-        if (lower.includes('ip restriction')) {
-            return t('paymentResult.ipRestriction', 'Banka sistemi IP kısıtlaması nedeniyle ödeme reddedildi.');
-        }
+    };
 
-        return t('paymentResult.failedMessage', 'Ödeme işlemi banka tarafından onaylanmadı.');
+    // "Try again" goes back to the checkout page saved before paying (not to the bank's page).
+    const tryAgain = () => {
+        let url = null;
+        try { url = sessionStorage.getItem('hw_checkout_url'); } catch { /* storage unavailable */ }
+        navigate(url && url.startsWith('/reservation') ? url : '/cars');
     };
 
     // App bar back: previous page when there is in-app history, otherwise home.
@@ -155,13 +161,12 @@ const PaymentResult = () => {
                                 </span>
                                 <div className="min-w-0 pt-0.5">
                                     <p className="text-[13px] font-semibold text-red-700 dark:text-red-300">{t('booking.confirm.payment.reasonLabel')}</p>
-                                    <p className="mt-0.5 text-[15px] leading-relaxed text-red-900 dark:text-red-100">{formatReason(reason)}</p>
-                                    {reason && <p className="mt-2 break-words font-mono text-[12px] leading-snug text-red-800/55 dark:text-red-200/50">{reason}</p>}
+                                    <p className="mt-0.5 text-[15px] leading-relaxed text-red-900 dark:text-red-100">{reasonText()}</p>
                                 </div>
                             </div>
 
                             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                                <Button variant="primary" onClick={() => navigate(-1)} className={`!h-14 w-full !rounded-2xl !text-base sm:flex-1 ${pressable}`}>
+                                <Button variant="primary" onClick={tryAgain} className={`!h-14 w-full !rounded-2xl !text-base sm:flex-1 ${pressable}`}>
                                     <Icon name="arrowL" className="h-4 w-4" strokeWidth={2} />
                                     {t('booking.confirm.payment.tryAgain')}
                                 </Button>

@@ -38,7 +38,7 @@ const create3DPayload = (params) => {
     const purchAmountStr = typeof amount === 'number' ? amount.toString() : amount;
 
     // Official PHP Hash Calculation: pack('H*', sha1($hashstr)) in Node.js -> sha1 binary digest encoded in base64
-    const rnd = Math.random().toString();
+    const rnd = crypto.randomBytes(16).toString('hex');
     const hashstr = `${mbrId}${orderId}${purchAmountStr}${okUrl}${failUrl}${txnType}${installmentCount}${rnd}${merchantPass}`;
     const hash = crypto.createHash('sha1').update(hashstr, 'utf-8').digest('base64');
 
@@ -74,65 +74,58 @@ const create3DPayload = (params) => {
 
 
 /**
- * Verify QNB 3D Secure Callback Hash
- * @param {Object} reqBody - POST parameters sent back by QNB 3D Secure gateway
- * @returns {Object} Verification result { isValid: boolean, isApproved: boolean, message: string }
+ * PayFor 3D callback signature:
+ *   base64(sha1(MerchantID + StoreKey + OrderId + AuthCode + ProcReturnCode + 3DStatus + ResponseRnd + UserCode))
+ * compared with the posted ResponseHash. (Same formula as the mews/pos PayFor integration.)
  */
-const verify3DCallback = (reqBody) => {
-    const {
-        Response,
-        response,
-        '3DStatus': status3D,
-        ProcReturnCode,
-        oid,
-        OrderId,
-        Err_Msg,
-        errMsg,
-        ErrMsg,
-        ErrMsgTxt
-    } = reqBody;
+const computeResponseHash = (body, creds = {}) => {
+    const merchantId = creds.merchantId ?? process.env.QNB_MERCHANT_ID ?? '';
+    const storeKey = creds.storeKey ?? process.env.QNB_STORE_KEY ?? '';
+    const userCode = creds.userCode ?? process.env.QNB_USER_CODE ?? '';
+    const s = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+    const hashStr = `${merchantId}${storeKey}${s(body.OrderId)}${s(body.AuthCode)}${s(body.ProcReturnCode)}${s(body['3DStatus'])}${s(body.ResponseRnd)}${userCode}`;
+    return crypto.createHash('sha1').update(hashStr, 'utf-8').digest('base64');
+};
 
-    const bankResponse = Response || response || '';
-    const orderIdVal = OrderId || oid || reqBody.oid || reqBody.OrderId || '';
-    const procCode = ProcReturnCode || reqBody.ProcReturnCode || '';
-    const s3d = status3D !== undefined ? status3D?.toString() : reqBody['3DStatus']?.toString();
+const safeEqual = (a, b) => {
+    const ba = Buffer.from(String(a), 'utf8');
+    const bb = Buffer.from(String(b), 'utf8');
+    return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+};
 
-    // Banka Hash / Dijital İmza Doğrulaması (Callback sahteciliğini önler)
-    if (reqBody.HASH && reqBody.HASHPARAMS) {
-        let hashval = '';
-        const paramList = reqBody.HASHPARAMS.split(':');
-        for (const param of paramList) {
-            if (param) hashval += (reqBody[param] || '');
-        }
-        const storeKey = process.env.QNB_STORE_KEY || '';
-        hashval += storeKey;
-        const calculatedHash = crypto.createHash('sha1').update(hashval, 'utf-8').digest('base64');
-        if (calculatedHash !== reqBody.HASH) {
-            console.warn('🚨 QNB Callback Hash Mismatch! Sahte veya tahrif edilmiş callback verisi reddedildi.');
-            return {
-                isValid: false,
-                isApproved: false,
-                message: 'Güvenlik Uyarısı: Banka dijital imzası doğrulanamadı (Hash Mismatch)',
-                orderId: orderIdVal
-            };
-        }
+/**
+ * Verify a QNB (PayFor) 3D Secure callback.
+ * A callback without a valid ResponseHash is NEVER treated as approved.
+ * @returns {{ isValid: boolean, isApproved: boolean, message: string, orderId: string }}
+ */
+const verify3DCallback = (reqBody = {}) => {
+    const body = reqBody || {};
+    const orderIdVal = typeof body.OrderId === 'string' ? body.OrderId : '';
+    const bankMessage = [body.ErrMsg, body.Err_Msg, body.ErrMsgTxt, body.errMsg]
+        .find((m) => typeof m === 'string' && m.trim()) || '';
+
+    if (!process.env.QNB_STORE_KEY || !process.env.QNB_MERCHANT_ID) {
+        return { isValid: false, isApproved: false, message: 'Payment gateway is not configured', orderId: orderIdVal };
+    }
+    if (typeof body.ResponseHash !== 'string' || typeof body.ResponseRnd !== 'string' || !orderIdVal) {
+        return { isValid: false, isApproved: false, message: 'Missing bank signature', orderId: orderIdVal };
+    }
+    if (!safeEqual(computeResponseHash(body), body.ResponseHash)) {
+        console.warn('🚨 QNB callback signature mismatch, rejected.');
+        return { isValid: false, isApproved: false, message: 'Invalid bank signature', orderId: orderIdVal };
     }
 
-    // Banka Onay Kuralı: Banka finansal çekime onay vermiş olmalı (Response === 'Approved' ve ProcReturnCode === '00')
-    // Sadece 3D SMS şifresinin doğru girilmesi (3DStatus = 1) ödemenin çekildiği anlamına gelmez! (Örn: İnternete kapalı kart, yetersiz bakiye)
-    const isBankApproved = bankResponse.toUpperCase() === 'APPROVED' || procCode === '00';
-    const is3DSecureSuccess = s3d === '1';
-    const hasAuthCode = Boolean(reqBody.AuthCode);
-
-    // Gerçek onay için bankadan Provizyon (AuthCode) alınmış ve finansal onay verilmiş olmalıdır
-    const isApproved = isBankApproved && is3DSecureSuccess && hasAuthCode;
-
-    const errorMessage = ErrMsgTxt || ErrMsg || Err_Msg || errMsg || (isApproved ? 'Ödeme Başarılı' : `Banka Yanıtı: ${bankResponse || procCode || 'Ödeme Reddedildi (İnternet Alışverişine Kapalı / Yetersiz Bakiye)'}`);
+    const procCode = typeof body.ProcReturnCode === 'string' ? body.ProcReturnCode : '';
+    const bankResponse = typeof body.Response === 'string' ? body.Response : '';
+    const isApproved = procCode === '00'
+        && String(body['3DStatus']) === '1'
+        && typeof body.AuthCode === 'string' && body.AuthCode.length > 0
+        && (!bankResponse || bankResponse.toUpperCase() === 'APPROVED');
 
     return {
         isValid: true,
-        isApproved: Boolean(isApproved),
-        message: errorMessage,
+        isApproved,
+        message: isApproved ? 'Ödeme Başarılı' : (bankMessage || `Banka Yanıtı: ${bankResponse || procCode || 'Ödeme Reddedildi'}`),
         orderId: orderIdVal
     };
 };
@@ -201,5 +194,6 @@ const complete3DPayment = async (callbackParams) => {
 module.exports = {
     create3DPayload,
     verify3DCallback,
+    computeResponseHash,
     complete3DPayment
 };

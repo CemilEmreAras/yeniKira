@@ -4,8 +4,6 @@
   "type": "module",
   "private": true,
   "dependencies": {
-    "@stripe/react-stripe-js": "^5.4.1",
-    "@stripe/stripe-js": "^8.6.1",
     "axios": "^1.6.2",
     "date-fns": "^2.30.0",
     "framer-motion": "^12.38.0",

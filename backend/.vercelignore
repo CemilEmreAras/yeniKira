@@ -3,4 +3,9 @@ node_modules
 .env.local
 *.log
 .DS_Store
-
+__tests__
+coverage
+test-email.js
+test-email-reservation.js
+verify_payment.js
+data/*.json

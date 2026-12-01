@@ -37,8 +37,8 @@ const AdminDashboard = () => {
     });
 
     const getApiBaseUrl = () => {
-        if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
-        return 'http://localhost:5001';
+        // Same base as the rest of the app (services/api.js): env URL or same-origin /api
+        return (import.meta.env.VITE_API_URL || '/api').replace(/\/api\/?$/, '');
     };
 
     const API_BASE_URL = getApiBaseUrl();

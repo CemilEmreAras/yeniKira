@@ -224,7 +224,14 @@ export const initQnbPayment = async (data) => {
     if (isDev) {
       console.error('❌ QNB VPOS Init hatası:', error);
     }
-    throw error;
+    // Pass the server's code/message (and a new price if it changed) to the payment form.
+    const body = error.response?.data || {};
+    const err = new Error(body.error || 'PAYMENT_INIT_FAILED');
+    err.code = body.code || (error.response ? 'PAYMENT_INIT_FAILED' : 'NETWORK_ERROR');
+    err.status = error.response?.status;
+    err.dueNow = body.dueNow;
+    err.currency = body.currency;
+    throw err;
   }
 };
 

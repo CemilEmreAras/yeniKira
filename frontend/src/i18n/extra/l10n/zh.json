@@ -1,0 +1,322 @@
+{
+  "shell": {
+    "home": "首页",
+    "locations": "门店",
+    "search": "搜索",
+    "help": "帮助",
+    "more": "更多",
+    "back": "返回"
+  },
+  "booking": {
+    "checkout": {
+      "title": "确认并预订",
+      "subtitle": "选择保障方案，添加所需附加服务，并填写驾驶人信息。",
+      "backToResults": "返回搜索结果",
+      "close": "关闭",
+      "optional": "（选填）",
+      "perDay": "/ 天",
+      "daysCount_one": "{{count}} 天",
+      "daysCount_other": "{{count}} 天",
+      "notFoundBody": "这辆车可能刚被其他人预订了。请从搜索结果中另选一辆。",
+      "progress": {
+        "label": "预订进度",
+        "search": "搜索",
+        "selectCar": "选择车辆",
+        "details": "信息与附加服务",
+        "payment": "付款",
+        "stepOf": "第 {{current}} 步，共 {{total}} 步"
+      },
+      "protection": {
+        "title": "保障",
+        "subtitle": "决定车辆受损时您需要承担多少费用。",
+        "recommended": "推荐",
+        "basicBadge": "标准",
+        "fullName": "全面保障",
+        "fullTagline": "车损费用最高保障 €1,500",
+        "basicName": "基础",
+        "basicTagline": "如有损坏，需自行承担全部自付额",
+        "noExtraCost": "无额外费用",
+        "basicDeposit": "取车时冻结的押金更高",
+        "totalFor_one": "{{count}} 天共 {{amount}}",
+        "totalFor_other": "{{count}} 天共 {{amount}}",
+        "included": "已包含",
+        "notIncluded": "不包含",
+        "features": {
+          "excess": "自付额最高保障 €1,500",
+          "deposit": "车损不从押金中扣除",
+          "bodyGlass": "划痕、凹陷和玻璃",
+          "roadside": "24 小时道路救援及拖车服务"
+        },
+        "warningTitle": "您当前租车不含车损保障",
+        "warningCta": "添加全面保障",
+        "selected": "已选择",
+        "choose": "选择此保障"
+      },
+      "extras": {
+        "title": "附加服务",
+        "subtitle": "价格为整个租期的费用。",
+        "add": "添加",
+        "added": "已添加"
+      },
+      "driver": {
+        "title": "驾驶人信息",
+        "subtitle": "请按驾驶证上的信息准确填写。",
+        "emailHint": "预订确认将发送至此邮箱。",
+        "phoneHint": "仅用于通知取车相关动态。",
+        "ageHint": "驾驶人须年满 18 周岁。",
+        "countryHint": "驾驶证签发国家/地区。"
+      },
+      "trip": {
+        "title": "行程信息",
+        "subtitle": "取车和还车的地点与时间。",
+        "atTime": "{{time}}",
+        "sameLocationHint": "关闭此项可在其他地点还车。",
+        "flightHint": "航班延误时，门店可据此为您安排。"
+      },
+      "payment": {
+        "subtitle": "选择今天支付的金额。",
+        "today": "今日支付",
+        "restAtPickup": "取车时支付 {{amount}}",
+        "nothingAtPickup": "取车时无需再付款",
+        "haveCoupon": "有优惠码？"
+      },
+      "consent": {
+        "prefix": "继续即表示您同意",
+        "terms": "租车条款",
+        "sep": "、",
+        "preSale": "售前须知",
+        "and": "和",
+        "privacy": "隐私政策",
+        "suffix": "。"
+      },
+      "cta": "继续付款",
+      "ctaShort": "继续",
+      "ctaNeedDates": "请选择取车和还车日期以继续。",
+      "ctaUnavailable": "这辆车在所选日期不可租。",
+      "secure": "通过 QNB 安全支付 · 3D Secure",
+      "goodToKnow": "温馨提示",
+      "summary": {
+        "title": "您的预订",
+        "pickup": "取车",
+        "return": "还车",
+        "rental": "租车费用",
+        "damageCover": "车损保障",
+        "notCovered": "未保障",
+        "serviceFee": "服务费",
+        "total": "总计",
+        "forDays_one": "共 {{count}} 天",
+        "forDays_other": "共 {{count}} 天",
+        "payNow": "立即支付",
+        "payAtPickup": "取车时支付",
+        "view": "查看明细",
+        "details": "详情",
+        "allIn": "已含税费"
+      },
+      "help": {
+        "title": "预订前有疑问？",
+        "body": "关于租车的任何问题，我们的团队都乐意为您解答。",
+        "contact": "联系我们"
+      },
+      "back": "返回",
+      "band": {
+        "almost": "马上就好"
+      }
+    },
+    "confirm": {
+      "title": "您的车辆已预订成功",
+      "refLabel": "预订编号",
+      "copy": "复制",
+      "copied": "已复制",
+      "copyAria": "复制预订编号",
+      "copiedAnnounce": "预订编号已复制到剪贴板",
+      "emailSent": "确认邮件已发送至 <1>{{email}}</1>。",
+      "nextTitle": "接下来",
+      "next1Title": "查收邮件",
+      "next1Text": "确认信息已发送到您的邮箱。请妥善保存，在柜台取车时需要出示预订编号。",
+      "next2Title": "携带驾驶证和信用卡",
+      "next2Text": "有效驾驶证和信用卡，均须为主驾驶人本人名下。",
+      "next3Title": "前往取车点",
+      "next3Text": "{{place}}，{{date}} {{time}}。",
+      "next3TextNoTime": "{{place}}，{{date}}。",
+      "detailsTitle": "预订详情",
+      "orSimilar": "或同级车型",
+      "pickup": "取车",
+      "return": "还车",
+      "driver": "主驾驶人",
+      "priceTitle": "价格明细",
+      "rentalDays": "租车费用 · {{count}} 天",
+      "rentalDays_one": "租车费用 · {{count}} 天",
+      "rentalDays_other": "租车费用 · {{count}} 天",
+      "total": "总计",
+      "paidNow": "已支付",
+      "dueAtPickup": "取车时支付",
+      "addToCalendar": "添加到日历",
+      "calendarTitle": "取租车",
+      "calendarDescription": "预订编号：{{ref}}。请携带主驾驶人名下的驾驶证和信用卡。",
+      "print": "打印",
+      "receiptTitle": "预订凭证",
+      "notFoundTitle": "未找到该预订",
+      "notFoundText": "请检查确认邮件中的链接。如果仍无法打开，请联系我们，我们会帮您查找。",
+      "contact": "联系我们",
+      "payment": {
+        "successTitle": "付款成功",
+        "successText": "付款已完成，您的预订已确认。详细信息正在发送到您的邮箱。",
+        "failTitle": "付款未成功",
+        "failText": "尚未完成任何预订。您可以使用同一张卡重试，或换一张卡。",
+        "reasonLabel": "银行反馈",
+        "tryAgain": "重试",
+        "contact": "联系我们",
+        "help": "需要帮助？我们的团队可以协助您完成预订。",
+        "appBarTitle": "付款",
+        "appBarSuccess": "已完成",
+        "appBarFail": "未完成",
+        "successEyebrow": "预订已确认",
+        "failEyebrow": "付款未获批准",
+        "viewBooking": "查看预订详情",
+        "contactSupport": "联系客服"
+      },
+      "appBarTitle": "预订已确认",
+      "notFoundBar": "预订",
+      "refShort": "编号",
+      "heroTitle": "一切就绪",
+      "heroTitleName": "{{name}}，一切就绪",
+      "duration": "{{count}} 天",
+      "duration_one": "{{count}} 天",
+      "duration_other": "{{count}} 天",
+      "paidInFull": "已全额支付",
+      "actionsTitle": "随时备用",
+      "calendarHint": "取车前 2 小时提醒",
+      "printHint": "打印一份纸质版，方便柜台出示"
+    },
+    "results": {
+      "pickup": "取车",
+      "return": "还车",
+      "editSearch": "修改搜索",
+      "days_one": "{{count}} 天",
+      "days_other": "{{count}} 天",
+      "title_one": "{{count}} 辆车可租",
+      "title_other": "{{count}} 辆车可租",
+      "note": "价格已含税费",
+      "sortLabel": "排序",
+      "sort": {
+        "recommended": "推荐",
+        "priceLow": "价格从低到高",
+        "priceHigh": "价格从高到低"
+      },
+      "pick": {
+        "cheapest": "最便宜",
+        "roomiest": "空间最大",
+        "jump": "在列表中查看 {{name}}"
+      },
+      "filters": "筛选",
+      "clearAll": "全部清除",
+      "loading": "正在查找您所选日期的车辆…",
+      "seats_one": "{{count}} 座",
+      "seats_other": "{{count}} 座",
+      "bags_one": "{{count}} 件行李",
+      "bags_other": "{{count}} 件行李",
+      "ac": "空调",
+      "inc": {
+        "cdw": "碰撞损失减免 (CDW)",
+        "theft": "盗抢保障",
+        "taxes": "税费及机场费"
+      },
+      "freeCancellation": "免费取消",
+      "noDeposit": "免押金",
+      "deposit": "押金",
+      "fuelPolicy": "同油量取还",
+      "totalFor_one": "{{count}} 天总价",
+      "totalFor_other": "{{count}} 天总价",
+      "perDay": "{{price}} / 天",
+      "select": "选择",
+      "selectCar": "选择 {{name}}",
+      "rentalTerms": "租车条款",
+      "empty": {
+        "title": "所选日期暂无可租车辆",
+        "body": "试试其他日期或取车地点。车辆供应变化频繁，不妨稍后再看看。"
+      },
+      "filtered": {
+        "title": "没有符合筛选条件的车辆",
+        "body": "减少一两个筛选条件，查看更多选择。",
+        "action": "清除筛选"
+      },
+      "appTitle": "可租车辆",
+      "pickupReturn": "取还车",
+      "badge": {
+        "bestPrice": "最优价格",
+        "mostSpace": "空间最大"
+      },
+      "error": {
+        "title": "无法加载车辆",
+        "body": "这通常是暂时的网络问题，请重试。",
+        "retry": "重试"
+      }
+    }
+  },
+  "carlist": {
+    "trip": "您的行程",
+    "pickup": "取车",
+    "dropoff": "还车",
+    "out": "出发",
+    "back": "返回",
+    "daysCount": "畅行 {{days}} 天",
+    "changeSearch": "修改搜索",
+    "searching": "正在搜索车辆",
+    "results": "搜索结果",
+    "filters": "筛选",
+    "close": "关闭",
+    "showResults": "查看 {{count}} 辆车",
+    "zeroDeposit": "零押金",
+    "secured": "有保障",
+    "vip": "VIP",
+    "freeCancel": "免费取消",
+    "instant": "即时确认"
+  },
+  "qnbPayment": {
+    "priceChanged": "价格已变为 {{amount}}。请关闭此窗口，确认预订信息后再付款。",
+    "tooManyAttempts": "付款尝试次数过多，请等待几分钟后重试。",
+    "carUnavailable": "这辆车在您所选日期已不可租，请另选一辆。",
+    "invalidDates": "请检查取车和还车日期。",
+    "couponInvalid": "您的优惠码已失效，请移除后重试。",
+    "invalidCustomer": "请检查您的姓名、邮箱和手机号码。",
+    "invalidCard": "请检查您的银行卡信息。",
+    "notAvailable": "暂时无法在线付款。请联系我们完成预订。",
+    "bankUnreachable": "无法连接银行，请稍后重试。",
+    "networkError": "网络连接出现问题，请检查网络后重试。",
+    "initError": "无法发起付款，请重试。"
+  },
+  "paymentResult": {
+    "verifyFailed": "无法验证您的付款。如果您的卡已被扣款，我们的团队会与您联系。"
+  },
+  "reservation": {
+    "invalidDateRange": "还车时间必须晚于取车时间。"
+  },
+  "reservationPage": {
+    "steps": {
+      "vehicle": "车辆",
+      "driver": "驾驶人",
+      "trip": "行程",
+      "extras": "附加服务",
+      "payment": "付款"
+    },
+    "stepOf": "第 {{current}} 步，共 {{total}} 步",
+    "secureCheckout": "安全结账",
+    "boardingPass": "登机牌",
+    "route": "您的路线",
+    "from": "出发地",
+    "to": "目的地",
+    "carRental": "租车费用",
+    "serviceFee": "服务费",
+    "showSummary": "明细",
+    "hideSummary": "关闭"
+  },
+  "reservationConfirmationPage": {
+    "eyebrow": "预订已确认",
+    "subtitle": "车辆已为您预留。取车时请出示此凭证。",
+    "ticket": "租车凭证"
+  },
+  "paymentResultPage": {
+    "eyebrowSuccess": "付款已批准",
+    "eyebrowFail": "付款被拒绝"
+  }
+}

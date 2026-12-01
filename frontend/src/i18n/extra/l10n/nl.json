@@ -1,0 +1,322 @@
+{
+  "shell": {
+    "home": "Home",
+    "locations": "Locaties",
+    "search": "Zoeken",
+    "help": "Help",
+    "more": "Meer",
+    "back": "Terug"
+  },
+  "booking": {
+    "checkout": {
+      "title": "Controleren en boeken",
+      "subtitle": "Kies je dekking, voeg extra’s toe en laat ons weten wie er rijdt.",
+      "backToResults": "Terug naar resultaten",
+      "close": "Sluiten",
+      "optional": "(optioneel)",
+      "perDay": "/ dag",
+      "daysCount_one": "{{count}} dag",
+      "daysCount_other": "{{count}} dagen",
+      "notFoundBody": "Misschien is deze auto net door iemand anders geboekt. Kies een andere auto uit de resultaten.",
+      "progress": {
+        "label": "Voortgang boeking",
+        "search": "Zoeken",
+        "selectCar": "Auto kiezen",
+        "details": "Gegevens & extra’s",
+        "payment": "Betaling",
+        "stepOf": "Stap {{current}} van {{total}}"
+      },
+      "protection": {
+        "title": "Bescherming",
+        "subtitle": "Bepaal hoeveel je betaalt als de auto schade oploopt.",
+        "recommended": "Aanbevolen",
+        "basicBadge": "Standaard",
+        "fullName": "Volledige bescherming",
+        "fullTagline": "Schade gedekt tot € 1.500",
+        "basicName": "Basis",
+        "basicTagline": "Bij schade betaal je het volledige eigen risico",
+        "noExtraCost": "Geen extra kosten",
+        "basicDeposit": "Hogere borg bij ophalen",
+        "totalFor_one": "{{amount}} voor {{count}} dag",
+        "totalFor_other": "{{amount}} voor {{count}} dagen",
+        "included": "Inbegrepen",
+        "notIncluded": "Niet inbegrepen",
+        "features": {
+          "excess": "Eigen risico gedekt tot € 1.500",
+          "deposit": "Geen inhouding op de borg bij schade",
+          "bodyGlass": "Krassen, deuken en ruiten",
+          "roadside": "24/7 pechhulp en wegslepen"
+        },
+        "warningTitle": "Je huurt zonder schadedekking",
+        "warningCta": "Volledige bescherming toevoegen",
+        "selected": "Geselecteerd",
+        "choose": "Deze dekking kiezen"
+      },
+      "extras": {
+        "title": "Extra’s",
+        "subtitle": "Prijzen gelden voor de hele huurperiode.",
+        "add": "Toevoegen",
+        "added": "Toegevoegd"
+      },
+      "driver": {
+        "title": "Gegevens bestuurder",
+        "subtitle": "Vul ze precies zo in als op het rijbewijs.",
+        "emailHint": "Hier ontvang je je bevestiging.",
+        "phoneHint": "Alleen voor updates over het ophalen.",
+        "ageHint": "Bestuurders moeten 18 jaar of ouder zijn.",
+        "countryHint": "Land dat je rijbewijs heeft afgegeven."
+      },
+      "trip": {
+        "title": "Reisgegevens",
+        "subtitle": "Waar en wanneer je de auto ophaalt en inlevert.",
+        "atTime": "Om {{time}}",
+        "sameLocationHint": "Zet uit om de auto ergens anders in te leveren.",
+        "flightHint": "Zo kan de balie rekening houden met vertraging."
+      },
+      "payment": {
+        "subtitle": "Kies hoeveel je vandaag betaalt.",
+        "today": "Vandaag betalen",
+        "restAtPickup": "{{amount}} bij ophalen",
+        "nothingAtPickup": "Niets meer te betalen bij ophalen",
+        "haveCoupon": "Heb je een kortingscode?"
+      },
+      "consent": {
+        "prefix": "Door verder te gaan, ga je akkoord met de ",
+        "terms": "huurvoorwaarden",
+        "sep": ", ",
+        "preSale": "precontractuele informatie",
+        "and": " en het ",
+        "privacy": "privacybeleid",
+        "suffix": "."
+      },
+      "cta": "Verder naar betalen",
+      "ctaShort": "Verder",
+      "ctaNeedDates": "Kies je ophaal- en inleverdatum om verder te gaan.",
+      "ctaUnavailable": "Deze auto is niet beschikbaar op deze data.",
+      "secure": "Veilig betalen via QNB · 3D Secure",
+      "goodToKnow": "Goed om te weten",
+      "summary": {
+        "title": "Je boeking",
+        "pickup": "Ophalen",
+        "return": "Inleveren",
+        "rental": "Autohuur",
+        "damageCover": "Schadedekking",
+        "notCovered": "Niet gedekt",
+        "serviceFee": "Servicekosten",
+        "total": "Totaal",
+        "forDays_one": "voor {{count}} dag",
+        "forDays_other": "voor {{count}} dagen",
+        "payNow": "Nu betalen",
+        "payAtPickup": "Betalen bij ophalen",
+        "view": "Overzicht bekijken",
+        "details": "Details",
+        "allIn": "inclusief belastingen en kosten"
+      },
+      "help": {
+        "title": "Vragen voordat je boekt?",
+        "body": "Ons team helpt je graag met alles rond je huur.",
+        "contact": "Contact"
+      },
+      "back": "Terug",
+      "band": {
+        "almost": "Bijna klaar"
+      }
+    },
+    "confirm": {
+      "title": "Je auto is geboekt",
+      "refLabel": "Boekingsnummer",
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd",
+      "copyAria": "Boekingsnummer kopiëren",
+      "copiedAnnounce": "Boekingsnummer gekopieerd naar klembord",
+      "emailSent": "We hebben de bevestiging naar <1>{{email}}</1> gestuurd.",
+      "nextTitle": "Wat gebeurt er nu",
+      "next1Title": "Check je inbox",
+      "next1Text": "Je bevestiging staat in je e-mail. Houd hem bij de hand: aan de balie heb je het boekingsnummer nodig.",
+      "next2Title": "Neem je rijbewijs en creditcard mee",
+      "next2Text": "Een geldig rijbewijs en een creditcard, allebei op naam van de hoofdbestuurder.",
+      "next3Title": "Tot ziens op het ophaalpunt",
+      "next3Text": "{{place}}, {{date}} om {{time}}.",
+      "next3TextNoTime": "{{place}}, {{date}}.",
+      "detailsTitle": "Boekingsgegevens",
+      "orSimilar": "of vergelijkbaar",
+      "pickup": "Ophalen",
+      "return": "Inleveren",
+      "driver": "Hoofdbestuurder",
+      "priceTitle": "Prijsoverzicht",
+      "rentalDays": "Autohuur · {{count}} dagen",
+      "rentalDays_one": "Autohuur · {{count}} dag",
+      "rentalDays_other": "Autohuur · {{count}} dagen",
+      "total": "Totaal",
+      "paidNow": "Nu betaald",
+      "dueAtPickup": "Te betalen bij ophalen",
+      "addToCalendar": "Toevoegen aan agenda",
+      "calendarTitle": "Huurauto ophalen",
+      "calendarDescription": "Boekingsnummer: {{ref}}. Neem je rijbewijs en een creditcard op naam van de hoofdbestuurder mee.",
+      "print": "Afdrukken",
+      "receiptTitle": "Boekingsbewijs",
+      "notFoundTitle": "We kunnen deze boeking niet vinden",
+      "notFoundText": "Controleer de link in je bevestigingsmail. Werkt hij nog steeds niet? Neem contact op, dan zoeken we hem voor je op.",
+      "contact": "Contact",
+      "payment": {
+        "successTitle": "Betaling ontvangen",
+        "successText": "Je betaling is gelukt en je boeking is bevestigd. De details zijn onderweg naar je inbox.",
+        "failTitle": "Je betaling is niet gelukt",
+        "failText": "Er is nog niets geboekt. Probeer het opnieuw met dezelfde kaart of gebruik een andere.",
+        "reasonLabel": "Melding van de bank",
+        "tryAgain": "Opnieuw proberen",
+        "contact": "Contact",
+        "help": "Hulp nodig? Ons team rondt de boeking samen met je af.",
+        "appBarTitle": "Betaling",
+        "appBarSuccess": "Voltooid",
+        "appBarFail": "Niet voltooid",
+        "successEyebrow": "Boeking bevestigd",
+        "failEyebrow": "Betaling niet goedgekeurd",
+        "viewBooking": "Boekingsgegevens bekijken",
+        "contactSupport": "Contact met support"
+      },
+      "appBarTitle": "Boeking bevestigd",
+      "notFoundBar": "Boeking",
+      "refShort": "Ref.",
+      "heroTitle": "Alles is geregeld",
+      "heroTitleName": "Alles is geregeld, {{name}}",
+      "duration": "{{count}} dagen",
+      "duration_one": "{{count}} dag",
+      "duration_other": "{{count}} dagen",
+      "paidInFull": "Volledig betaald",
+      "actionsTitle": "Houd het bij de hand",
+      "calendarHint": "Met een herinnering 2 uur voor ophalen",
+      "printHint": "Een papieren kopie voor de balie"
+    },
+    "results": {
+      "pickup": "Ophalen",
+      "return": "Inleveren",
+      "editSearch": "Zoekopdracht wijzigen",
+      "days_one": "{{count}} dag",
+      "days_other": "{{count}} dagen",
+      "title_one": "{{count}} auto beschikbaar",
+      "title_other": "{{count}} auto’s beschikbaar",
+      "note": "Prijzen inclusief belastingen en kosten",
+      "sortLabel": "Resultaten sorteren",
+      "sort": {
+        "recommended": "Aanbevolen",
+        "priceLow": "Laagste prijs",
+        "priceHigh": "Hoogste prijs"
+      },
+      "pick": {
+        "cheapest": "Goedkoopst",
+        "roomiest": "Meeste ruimte",
+        "jump": "{{name}} in de lijst tonen"
+      },
+      "filters": "Filters",
+      "clearAll": "Alles wissen",
+      "loading": "Auto’s zoeken voor je data…",
+      "seats_one": "{{count}} stoel",
+      "seats_other": "{{count}} stoelen",
+      "bags_one": "{{count}} koffer",
+      "bags_other": "{{count}} koffers",
+      "ac": "Airco",
+      "inc": {
+        "cdw": "Aanrijdingsschadedekking (CDW)",
+        "theft": "Diefstaldekking",
+        "taxes": "Belastingen en luchthavenkosten"
+      },
+      "freeCancellation": "Gratis annuleren",
+      "noDeposit": "Geen borg",
+      "deposit": "Borg",
+      "fuelPolicy": "Vol-vol-tankbeleid",
+      "totalFor_one": "Totaal voor {{count}} dag",
+      "totalFor_other": "Totaal voor {{count}} dagen",
+      "perDay": "{{price}} per dag",
+      "select": "Kiezen",
+      "selectCar": "{{name}} kiezen",
+      "rentalTerms": "Huurvoorwaarden",
+      "empty": {
+        "title": "Geen auto’s op deze data",
+        "body": "Probeer andere data of een andere ophaallocatie. De beschikbaarheid verandert vaak, dus kijk gerust nog eens."
+      },
+      "filtered": {
+        "title": "Geen auto’s die bij je filters passen",
+        "body": "Verwijder een of twee filters voor meer opties.",
+        "action": "Filters wissen"
+      },
+      "appTitle": "Beschikbare auto’s",
+      "pickupReturn": "Ophalen & inleveren",
+      "badge": {
+        "bestPrice": "Beste prijs",
+        "mostSpace": "Meeste ruimte"
+      },
+      "error": {
+        "title": "We konden de auto’s niet laden",
+        "body": "Dit is meestal een tijdelijk verbindingsprobleem. Probeer het opnieuw.",
+        "retry": "Opnieuw proberen"
+      }
+    }
+  },
+  "carlist": {
+    "trip": "Je reis",
+    "pickup": "Ophalen",
+    "dropoff": "Inleveren",
+    "out": "Heen",
+    "back": "Terug",
+    "daysCount": "{{days}} dagen onderweg",
+    "changeSearch": "Zoekopdracht wijzigen",
+    "searching": "Vloot doorzoeken",
+    "results": "Resultaten",
+    "filters": "Filters",
+    "close": "Sluiten",
+    "showResults": "{{count}} auto’s tonen",
+    "zeroDeposit": "Geen borg",
+    "secured": "Gegarandeerd",
+    "vip": "VIP",
+    "freeCancel": "Gratis annuleren",
+    "instant": "Direct bevestigd"
+  },
+  "qnbPayment": {
+    "priceChanged": "De prijs is gewijzigd naar {{amount}}. Sluit dit venster en controleer je boeking voordat je betaalt.",
+    "tooManyAttempts": "Te veel betaalpogingen. Wacht een paar minuten en probeer het opnieuw.",
+    "carUnavailable": "Deze auto is niet meer beschikbaar op je data. Kies een andere auto.",
+    "invalidDates": "Controleer je ophaal- en inleverdatum.",
+    "couponInvalid": "Je kortingscode is niet meer geldig. Verwijder hem en probeer het opnieuw.",
+    "invalidCustomer": "Controleer je naam, e-mailadres en telefoonnummer.",
+    "invalidCard": "Controleer je kaartgegevens.",
+    "notAvailable": "Online betalen is nu niet mogelijk. Neem contact met ons op om je boeking af te ronden.",
+    "bankUnreachable": "We konden de bank niet bereiken. Probeer het zo opnieuw.",
+    "networkError": "Verbindingsprobleem. Controleer je internetverbinding en probeer het opnieuw.",
+    "initError": "De betaling kon niet worden gestart. Probeer het opnieuw."
+  },
+  "paymentResult": {
+    "verifyFailed": "We konden je betaling niet verifiëren. Is je kaart belast? Dan neemt ons team contact met je op."
+  },
+  "reservation": {
+    "invalidDateRange": "Het inlevertijdstip moet na het ophaaltijdstip liggen."
+  },
+  "reservationPage": {
+    "steps": {
+      "vehicle": "Auto",
+      "driver": "Bestuurder",
+      "trip": "Reis",
+      "extras": "Extra’s",
+      "payment": "Betaling"
+    },
+    "stepOf": "Stap {{current}} van {{total}}",
+    "secureCheckout": "Veilig afrekenen",
+    "boardingPass": "Instapkaart",
+    "route": "Je route",
+    "from": "Van",
+    "to": "Naar",
+    "carRental": "Autohuur",
+    "serviceFee": "Servicekosten",
+    "showSummary": "Overzicht",
+    "hideSummary": "Sluiten"
+  },
+  "reservationConfirmationPage": {
+    "eyebrow": "Boeking bevestigd",
+    "subtitle": "Je auto is gereserveerd. Houd dit ticket bij de hand bij het ophalen.",
+    "ticket": "Huurticket"
+  },
+  "paymentResultPage": {
+    "eyebrowSuccess": "Betaling goedgekeurd",
+    "eyebrowFail": "Betaling geweigerd"
+  }
+}

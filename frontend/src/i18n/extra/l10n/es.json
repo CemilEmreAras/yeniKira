@@ -1,0 +1,332 @@
+{
+  "shell": {
+    "home": "Inicio",
+    "locations": "Oficinas",
+    "search": "Buscar",
+    "help": "Ayuda",
+    "more": "Más",
+    "back": "Atrás"
+  },
+  "booking": {
+    "checkout": {
+      "title": "Revisa y reserva",
+      "subtitle": "Elige tu cobertura, añade extras y dinos quién conduce.",
+      "backToResults": "Volver a resultados",
+      "close": "Cerrar",
+      "optional": "(opcional)",
+      "perDay": "/ día",
+      "daysCount_one": "{{count}} día",
+      "daysCount_many": "{{count}} días",
+      "daysCount_other": "{{count}} días",
+      "notFoundBody": "Puede que alguien lo acabe de reservar. Elige otro coche de los resultados.",
+      "progress": {
+        "label": "Progreso de la reserva",
+        "search": "Búsqueda",
+        "selectCar": "Elegir coche",
+        "details": "Datos y extras",
+        "payment": "Pago",
+        "stepOf": "Paso {{current}} de {{total}}"
+      },
+      "protection": {
+        "title": "Protección",
+        "subtitle": "Decide cuánto pagarías si el coche sufre daños.",
+        "recommended": "Recomendada",
+        "basicBadge": "Estándar",
+        "fullName": "Protección total",
+        "fullTagline": "Daños cubiertos hasta 1.500 €",
+        "basicName": "Básica",
+        "basicTagline": "Pagas toda la franquicia si pasa algo",
+        "noExtraCost": "Sin coste adicional",
+        "basicDeposit": "Depósito más alto al recoger",
+        "totalFor_one": "{{amount}} por {{count}} día",
+        "totalFor_many": "{{amount}} por {{count}} días",
+        "totalFor_other": "{{amount}} por {{count}} días",
+        "included": "Incluido",
+        "notIncluded": "No incluido",
+        "features": {
+          "excess": "Franquicia cubierta hasta 1.500 €",
+          "deposit": "No se descuentan daños del depósito",
+          "bodyGlass": "Arañazos, abolladuras y cristales",
+          "roadside": "Asistencia en carretera y grúa 24/7"
+        },
+        "warningTitle": "Vas a alquilar sin cobertura de daños",
+        "warningCta": "Añadir protección total",
+        "selected": "Seleccionada",
+        "choose": "Elegir esta cobertura"
+      },
+      "extras": {
+        "title": "Extras",
+        "subtitle": "Precios para todo el alquiler.",
+        "add": "Añadir",
+        "added": "Añadido"
+      },
+      "driver": {
+        "title": "Datos del conductor",
+        "subtitle": "Escríbelos tal como aparecen en el permiso de conducir.",
+        "emailHint": "Aquí te enviaremos la confirmación.",
+        "phoneHint": "Solo para avisos sobre la recogida.",
+        "ageHint": "El conductor debe tener 18 años o más.",
+        "countryHint": "País que expidió tu permiso."
+      },
+      "trip": {
+        "title": "Datos del viaje",
+        "subtitle": "Dónde y cuándo recoges y devuelves el coche.",
+        "atTime": "A las {{time}}",
+        "sameLocationHint": "Desactívalo para devolver el coche en otro sitio.",
+        "flightHint": "Así la oficina puede prever un retraso."
+      },
+      "payment": {
+        "subtitle": "Elige cuánto pagar hoy.",
+        "today": "Pagar hoy",
+        "restAtPickup": "{{amount}} al recoger",
+        "nothingAtPickup": "Nada que pagar al recoger",
+        "haveCoupon": "¿Tienes un código de cupón?"
+      },
+      "consent": {
+        "prefix": "Al continuar, aceptas las ",
+        "terms": "condiciones de alquiler",
+        "sep": ", ",
+        "preSale": "información precontractual",
+        "and": " y ",
+        "privacy": "política de privacidad",
+        "suffix": "."
+      },
+      "cta": "Continuar al pago",
+      "ctaShort": "Continuar",
+      "ctaNeedDates": "Elige las fechas de recogida y devolución para continuar.",
+      "ctaUnavailable": "Este coche no está disponible en estas fechas.",
+      "secure": "Pago seguro con QNB · 3D Secure",
+      "goodToKnow": "Información útil",
+      "summary": {
+        "title": "Tu reserva",
+        "pickup": "Recogida",
+        "return": "Devolución",
+        "rental": "Alquiler del coche",
+        "damageCover": "Cobertura de daños",
+        "notCovered": "Sin cobertura",
+        "serviceFee": "Tarifa de servicio",
+        "total": "Total",
+        "forDays_one": "por {{count}} día",
+        "forDays_many": "por {{count}} días",
+        "forDays_other": "por {{count}} días",
+        "payNow": "Pagar ahora",
+        "payAtPickup": "Pagar al recoger",
+        "view": "Ver resumen",
+        "details": "Detalles",
+        "allIn": "impuestos y tasas incluidos"
+      },
+      "help": {
+        "title": "¿Dudas antes de reservar?",
+        "body": "Nuestro equipo te ayuda encantado con cualquier duda sobre tu alquiler.",
+        "contact": "Contáctanos"
+      },
+      "back": "Atrás",
+      "band": {
+        "almost": "Ya casi está"
+      }
+    },
+    "confirm": {
+      "title": "Tu coche está reservado",
+      "refLabel": "Referencia de reserva",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyAria": "Copiar referencia de reserva",
+      "copiedAnnounce": "Referencia de reserva copiada al portapapeles",
+      "emailSent": "Hemos enviado la confirmación a <1>{{email}}</1>.",
+      "nextTitle": "Próximos pasos",
+      "next1Title": "Revisa tu correo",
+      "next1Text": "Tienes la confirmación en tu correo. Tenla a mano: necesitarás la referencia en el mostrador.",
+      "next2Title": "Lleva tu permiso y una tarjeta de crédito",
+      "next2Text": "Permiso de conducir válido y tarjeta de crédito, ambos a nombre del conductor principal.",
+      "next3Title": "Te esperamos en el punto de recogida",
+      "next3Text": "{{place}}, {{date}} a las {{time}}.",
+      "next3TextNoTime": "{{place}}, {{date}}.",
+      "detailsTitle": "Detalles de la reserva",
+      "orSimilar": "o similar",
+      "pickup": "Recogida",
+      "return": "Devolución",
+      "driver": "Conductor principal",
+      "priceTitle": "Resumen del precio",
+      "rentalDays": "Alquiler · {{count}} días",
+      "rentalDays_one": "Alquiler · {{count}} día",
+      "rentalDays_many": "Alquiler · {{count}} días",
+      "rentalDays_other": "Alquiler · {{count}} días",
+      "total": "Total",
+      "paidNow": "Pagado ahora",
+      "dueAtPickup": "A pagar al recoger",
+      "addToCalendar": "Añadir al calendario",
+      "calendarTitle": "Recoge tu coche de alquiler",
+      "calendarDescription": "Referencia de reserva: {{ref}}. Lleva tu permiso de conducir y una tarjeta de crédito a nombre del conductor principal.",
+      "print": "Imprimir",
+      "receiptTitle": "Recibo de la reserva",
+      "notFoundTitle": "No encontramos esta reserva",
+      "notFoundText": "Revisa el enlace de tu correo de confirmación. Si sigue sin abrirse, escríbenos y la buscamos por ti.",
+      "contact": "Contáctanos",
+      "payment": {
+        "successTitle": "Pago recibido",
+        "successText": "Tu pago se ha completado y tu reserva está confirmada. Te enviamos los detalles por correo.",
+        "failTitle": "No se ha podido completar el pago",
+        "failText": "Aún no se ha reservado nada. Puedes intentarlo de nuevo con la misma tarjeta o con otra.",
+        "reasonLabel": "Lo que nos dijo el banco",
+        "tryAgain": "Reintentar",
+        "contact": "Contáctanos",
+        "help": "¿Necesitas ayuda? Nuestro equipo puede completar la reserva contigo.",
+        "appBarTitle": "Pago",
+        "appBarSuccess": "Completado",
+        "appBarFail": "No completado",
+        "successEyebrow": "Reserva confirmada",
+        "failEyebrow": "Pago no aprobado",
+        "viewBooking": "Ver detalles de la reserva",
+        "contactSupport": "Contactar con soporte"
+      },
+      "appBarTitle": "Reserva confirmada",
+      "notFoundBar": "Reserva",
+      "refShort": "Ref.",
+      "heroTitle": "¡Todo listo!",
+      "heroTitleName": "¡Todo listo, {{name}}!",
+      "duration": "{{count}} días",
+      "duration_one": "{{count}} día",
+      "duration_many": "{{count}} días",
+      "duration_other": "{{count}} días",
+      "paidInFull": "Pagado en su totalidad",
+      "actionsTitle": "Tenlo a mano",
+      "calendarHint": "Con aviso 2 horas antes de la recogida",
+      "printHint": "Una copia en papel para el mostrador"
+    },
+    "results": {
+      "pickup": "Recogida",
+      "return": "Devolución",
+      "editSearch": "Editar búsqueda",
+      "days_one": "{{count}} día",
+      "days_many": "{{count}} días",
+      "days_other": "{{count}} días",
+      "title_one": "{{count}} coche disponible",
+      "title_many": "{{count}} coches disponibles",
+      "title_other": "{{count}} coches disponibles",
+      "note": "Precios con impuestos y tasas incluidos",
+      "sortLabel": "Ordenar resultados",
+      "sort": {
+        "recommended": "Recomendados",
+        "priceLow": "Precio más bajo",
+        "priceHigh": "Precio más alto"
+      },
+      "pick": {
+        "cheapest": "El más barato",
+        "roomiest": "El más espacioso",
+        "jump": "Ver {{name}} en la lista"
+      },
+      "filters": "Filtros",
+      "clearAll": "Borrar todo",
+      "loading": "Buscando coches para tus fechas…",
+      "seats_one": "{{count}} plaza",
+      "seats_many": "{{count}} plazas",
+      "seats_other": "{{count}} plazas",
+      "bags_one": "{{count}} maleta",
+      "bags_many": "{{count}} maletas",
+      "bags_other": "{{count}} maletas",
+      "ac": "Aire acondicionado",
+      "inc": {
+        "cdw": "Cobertura de daños por colisión",
+        "theft": "Protección antirrobo",
+        "taxes": "Impuestos y tasas de aeropuerto"
+      },
+      "freeCancellation": "Cancelación gratuita",
+      "noDeposit": "Sin depósito",
+      "deposit": "Depósito",
+      "fuelPolicy": "Combustible: mismo nivel",
+      "totalFor_one": "Total por {{count}} día",
+      "totalFor_many": "Total por {{count}} días",
+      "totalFor_other": "Total por {{count}} días",
+      "perDay": "{{price}} al día",
+      "select": "Elegir",
+      "selectCar": "Elegir {{name}}",
+      "rentalTerms": "Condiciones de alquiler",
+      "empty": {
+        "title": "No hay coches para estas fechas",
+        "body": "Prueba otras fechas u otro lugar de recogida. La disponibilidad cambia a menudo, así que vale la pena volver a mirar."
+      },
+      "filtered": {
+        "title": "Ningún coche coincide con tus filtros",
+        "body": "Quita uno o dos filtros para ver más opciones.",
+        "action": "Borrar filtros"
+      },
+      "appTitle": "Coches disponibles",
+      "pickupReturn": "Recogida y devolución",
+      "badge": {
+        "bestPrice": "Mejor precio",
+        "mostSpace": "Más espacio"
+      },
+      "error": {
+        "title": "No pudimos cargar los coches",
+        "body": "Suele ser un problema temporal de conexión. Inténtalo de nuevo.",
+        "retry": "Reintentar"
+      }
+    }
+  },
+  "carlist": {
+    "trip": "Tu viaje",
+    "pickup": "Recogida",
+    "dropoff": "Devolución",
+    "out": "Ida",
+    "back": "Vuelta",
+    "daysCount": "{{days}} días en carretera",
+    "changeSearch": "Cambiar búsqueda",
+    "searching": "Buscando en la flota",
+    "results": "Resultados",
+    "filters": "Filtros",
+    "close": "Cerrar",
+    "showResults": "Ver {{count}} coches",
+    "zeroDeposit": "Sin depósito",
+    "secured": "Protegido",
+    "vip": "VIP",
+    "freeCancel": "Cancelación gratuita",
+    "instant": "Confirmación inmediata"
+  },
+  "qnbPayment": {
+    "priceChanged": "El precio ha cambiado a {{amount}}. Cierra esta ventana y revisa tu reserva antes de pagar.",
+    "tooManyAttempts": "Demasiados intentos de pago. Espera unos minutos y vuelve a intentarlo.",
+    "carUnavailable": "Este coche ya no está disponible en tus fechas. Elige otro.",
+    "invalidDates": "Revisa las fechas de recogida y devolución.",
+    "couponInvalid": "Tu cupón ya no es válido. Quítalo e inténtalo de nuevo.",
+    "invalidCustomer": "Revisa tu nombre, correo y teléfono.",
+    "invalidCard": "Revisa los datos de tu tarjeta.",
+    "notAvailable": "El pago online no está disponible ahora. Contáctanos para completar tu reserva.",
+    "bankUnreachable": "No pudimos conectar con el banco. Inténtalo de nuevo en un momento.",
+    "networkError": "Problema de conexión. Revisa tu conexión a internet e inténtalo de nuevo.",
+    "initError": "No se pudo iniciar el pago. Inténtalo de nuevo."
+  },
+  "paymentResult": {
+    "verifyFailed": "No pudimos verificar tu pago. Si se ha cargado en tu tarjeta, nuestro equipo se pondrá en contacto contigo."
+  },
+  "reservation": {
+    "invalidDateRange": "La devolución debe ser posterior a la recogida."
+  },
+  "reservationPage": {
+    "steps": {
+      "vehicle": "Vehículo",
+      "driver": "Conductor",
+      "trip": "Viaje",
+      "extras": "Extras",
+      "payment": "Pago"
+    },
+    "stepOf": "Paso {{current}} de {{total}}",
+    "secureCheckout": "Pago seguro",
+    "boardingPass": "Tarjeta de embarque",
+    "route": "Tu ruta",
+    "from": "Desde",
+    "to": "Hasta",
+    "carRental": "Alquiler del coche",
+    "serviceFee": "Tarifa de servicio",
+    "showSummary": "Resumen",
+    "hideSummary": "Cerrar"
+  },
+  "reservationConfirmationPage": {
+    "eyebrow": "Reserva confirmada",
+    "subtitle": "Tu coche está reservado. Ten este billete a mano para la recogida.",
+    "ticket": "Billete de alquiler"
+  },
+  "paymentResultPage": {
+    "eyebrowSuccess": "Pago aprobado",
+    "eyebrowFail": "Pago rechazado"
+  }
+}

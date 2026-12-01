@@ -1,6 +1,10 @@
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom'
+import { MotionGlobalConfig } from 'framer-motion'
+
+// Animations add nothing to these tests and their cancellation throws AbortError in the test DOM.
+MotionGlobalConfig.skipAnimations = true
 
 // Newer Node versions define a global `localStorage` that is unusable without
 // --localstorage-file, and it hides the test DOM's own storage. Provide a simple

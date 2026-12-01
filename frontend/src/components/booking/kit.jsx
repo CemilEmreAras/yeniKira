@@ -5,6 +5,7 @@
  * ===================================================================== */
 import { motion, AnimatePresence, useSpring, useTransform } from 'framer-motion'
 import { useEffect } from 'react'
+import useFocusTrap from '../../hooks/useFocusTrap'
 
 /* ---------------- Icons (24px grid, 1.6 stroke, round caps) ---------------- */
 const P = {
@@ -356,12 +357,23 @@ export function AppBar({ title, subtitle, onBack, right, backLabel = "Back", cla
 
 /** Bottom sheet with grab handle and drag-to-dismiss (mobile); centred dialog look on ≥sm. */
 export function Sheet({ open, onClose, title, children, footer, labelledBy = 'sheet-title' }) {
+  const panelRef = useFocusTrap(open, { onEscape: onClose })
+
+  // Keep the page behind from scrolling while the sheet is open
+  useEffect(() => {
+    if (!open) return undefined
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [open])
+
   return (
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[10060]" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" onClick={onClose} />
           <motion.div
+            ref={panelRef}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}

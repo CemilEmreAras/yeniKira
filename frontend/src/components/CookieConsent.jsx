@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
+import useFocusTrap from '../hooks/useFocusTrap';
 
 const CookieConsent = () => {
   const { t } = useTranslation();
@@ -12,6 +13,7 @@ const CookieConsent = () => {
     }
   });
   const [showManage, setShowManage] = useState(false);
+  const manageRef = useFocusTrap(showManage, { onEscape: () => setShowManage(false) });
   const [preferences, setPreferences] = useState({
     analytics: true,
     marketing: true,
@@ -155,6 +157,7 @@ const CookieConsent = () => {
       {showManage && (
         <motion.div
           key="cookie-sheet"
+          ref={manageRef}
           role="dialog"
           aria-modal="true"
           aria-label={t('cookieConsent.manage')}

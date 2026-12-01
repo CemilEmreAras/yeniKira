@@ -1,0 +1,322 @@
+{
+  "shell": {
+    "home": "Start",
+    "locations": "Standorte",
+    "search": "Suche",
+    "help": "Hilfe",
+    "more": "Mehr",
+    "back": "Zurück"
+  },
+  "booking": {
+    "checkout": {
+      "title": "Prüfen und buchen",
+      "subtitle": "Wählen Sie Ihren Schutz, fügen Sie Extras hinzu und sagen Sie uns, wer fährt.",
+      "backToResults": "Zurück zu den Ergebnissen",
+      "close": "Schließen",
+      "optional": "(optional)",
+      "perDay": "/ Tag",
+      "daysCount_one": "{{count}} Tag",
+      "daysCount_other": "{{count}} Tage",
+      "notFoundBody": "Das Fahrzeug wurde womöglich gerade von jemand anderem gebucht. Wählen Sie ein anderes aus den Ergebnissen.",
+      "progress": {
+        "label": "Buchungsfortschritt",
+        "search": "Suche",
+        "selectCar": "Fahrzeug wählen",
+        "details": "Details & Extras",
+        "payment": "Zahlung",
+        "stepOf": "Schritt {{current}} von {{total}}"
+      },
+      "protection": {
+        "title": "Schutz",
+        "subtitle": "Legen Sie fest, wie viel Sie bei einem Schaden selbst zahlen.",
+        "recommended": "Empfohlen",
+        "basicBadge": "Standard",
+        "fullName": "Vollschutz",
+        "fullTagline": "Schäden bis 1.500 € abgedeckt",
+        "basicName": "Basis",
+        "basicTagline": "Im Schadensfall zahlen Sie die volle Selbstbeteiligung",
+        "noExtraCost": "Ohne Aufpreis",
+        "basicDeposit": "Höhere Kaution bei Abholung",
+        "totalFor_one": "{{amount}} für {{count}} Tag",
+        "totalFor_other": "{{amount}} für {{count}} Tage",
+        "included": "Inklusive",
+        "notIncluded": "Nicht inklusive",
+        "features": {
+          "excess": "Selbstbeteiligung bis 1.500 € abgedeckt",
+          "deposit": "Kein Abzug von der Kaution bei Schäden",
+          "bodyGlass": "Kratzer, Dellen und Glas",
+          "roadside": "Pannenhilfe und Abschleppdienst rund um die Uhr"
+        },
+        "warningTitle": "Sie mieten ohne Schadenschutz",
+        "warningCta": "Vollschutz hinzufügen",
+        "selected": "Ausgewählt",
+        "choose": "Diesen Schutz wählen"
+      },
+      "extras": {
+        "title": "Extras",
+        "subtitle": "Preise gelten für die gesamte Mietdauer.",
+        "add": "Hinzufügen",
+        "added": "Hinzugefügt"
+      },
+      "driver": {
+        "title": "Fahrerdaten",
+        "subtitle": "Bitte genau wie im Führerschein angeben.",
+        "emailHint": "Hierhin senden wir Ihre Bestätigung.",
+        "phoneHint": "Nur für Infos zu Ihrer Abholung.",
+        "ageHint": "Fahrer müssen mindestens 18 Jahre alt sein.",
+        "countryHint": "Land, das Ihren Führerschein ausgestellt hat."
+      },
+      "trip": {
+        "title": "Reisedaten",
+        "subtitle": "Wo und wann Sie das Fahrzeug abholen und zurückgeben.",
+        "atTime": "Um {{time}}",
+        "sameLocationHint": "Deaktivieren, um das Fahrzeug woanders zurückzugeben.",
+        "flightHint": "So kann der Schalter eine Verspätung einplanen."
+      },
+      "payment": {
+        "subtitle": "Wählen Sie, wie viel Sie heute zahlen.",
+        "today": "Heute zahlen",
+        "restAtPickup": "{{amount}} bei Abholung",
+        "nothingAtPickup": "Bei Abholung ist nichts mehr zu zahlen",
+        "haveCoupon": "Haben Sie einen Gutscheincode?"
+      },
+      "consent": {
+        "prefix": "Mit dem Fortfahren akzeptieren Sie die ",
+        "terms": "Mietbedingungen",
+        "sep": ", ",
+        "preSale": "vorvertraglichen Informationen",
+        "and": " und die ",
+        "privacy": "Datenschutzerklärung",
+        "suffix": "."
+      },
+      "cta": "Weiter zur Zahlung",
+      "ctaShort": "Weiter",
+      "ctaNeedDates": "Wählen Sie Abhol- und Rückgabedatum, um fortzufahren.",
+      "ctaUnavailable": "Dieses Fahrzeug ist zu diesen Daten nicht verfügbar.",
+      "secure": "Sichere Zahlung über QNB · 3D Secure",
+      "goodToKnow": "Gut zu wissen",
+      "summary": {
+        "title": "Ihre Buchung",
+        "pickup": "Abholung",
+        "return": "Rückgabe",
+        "rental": "Fahrzeugmiete",
+        "damageCover": "Schadenschutz",
+        "notCovered": "Nicht abgedeckt",
+        "serviceFee": "Servicegebühr",
+        "total": "Gesamt",
+        "forDays_one": "für {{count}} Tag",
+        "forDays_other": "für {{count}} Tage",
+        "payNow": "Jetzt zahlen",
+        "payAtPickup": "Bei Abholung zahlen",
+        "view": "Übersicht ansehen",
+        "details": "Details",
+        "allIn": "inkl. Steuern und Gebühren"
+      },
+      "help": {
+        "title": "Fragen vor der Buchung?",
+        "body": "Unser Team hilft Ihnen gern bei allen Fragen zu Ihrer Miete.",
+        "contact": "Kontakt"
+      },
+      "back": "Zurück",
+      "band": {
+        "almost": "Fast geschafft"
+      }
+    },
+    "confirm": {
+      "title": "Ihr Fahrzeug ist gebucht",
+      "refLabel": "Buchungsnummer",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "copyAria": "Buchungsnummer kopieren",
+      "copiedAnnounce": "Buchungsnummer in die Zwischenablage kopiert",
+      "emailSent": "Wir haben die Bestätigung an <1>{{email}}</1> gesendet.",
+      "nextTitle": "So geht es weiter",
+      "next1Title": "Posteingang prüfen",
+      "next1Text": "Ihre Bestätigung finden Sie in Ihrer E-Mail. Halten Sie sie bereit – am Schalter brauchen Sie die Buchungsnummer.",
+      "next2Title": "Führerschein und Kreditkarte mitbringen",
+      "next2Text": "Ein gültiger Führerschein und eine Kreditkarte, beide auf den Namen des Hauptfahrers.",
+      "next3Title": "Treffpunkt an der Abholstation",
+      "next3Text": "{{place}}, {{date}} um {{time}}.",
+      "next3TextNoTime": "{{place}}, {{date}}.",
+      "detailsTitle": "Buchungsdetails",
+      "orSimilar": "oder ähnlich",
+      "pickup": "Abholung",
+      "return": "Rückgabe",
+      "driver": "Hauptfahrer",
+      "priceTitle": "Preisübersicht",
+      "rentalDays": "Fahrzeugmiete · {{count}} Tage",
+      "rentalDays_one": "Fahrzeugmiete · {{count}} Tag",
+      "rentalDays_other": "Fahrzeugmiete · {{count}} Tage",
+      "total": "Gesamt",
+      "paidNow": "Bereits bezahlt",
+      "dueAtPickup": "Fällig bei Abholung",
+      "addToCalendar": "Zum Kalender hinzufügen",
+      "calendarTitle": "Mietwagen abholen",
+      "calendarDescription": "Buchungsnummer: {{ref}}. Bringen Sie Ihren Führerschein und eine Kreditkarte auf den Namen des Hauptfahrers mit.",
+      "print": "Drucken",
+      "receiptTitle": "Buchungsbeleg",
+      "notFoundTitle": "Wir konnten diese Buchung nicht finden",
+      "notFoundText": "Prüfen Sie den Link in Ihrer Bestätigungs-E-Mail. Falls er weiterhin nicht funktioniert, melden Sie sich – wir finden Ihre Buchung.",
+      "contact": "Kontakt",
+      "payment": {
+        "successTitle": "Zahlung erhalten",
+        "successText": "Ihre Zahlung war erfolgreich und Ihre Buchung ist bestätigt. Die Details sind auf dem Weg in Ihr Postfach.",
+        "failTitle": "Ihre Zahlung ist fehlgeschlagen",
+        "failText": "Es wurde noch nichts gebucht. Versuchen Sie es erneut mit derselben oder einer anderen Karte.",
+        "reasonLabel": "Rückmeldung der Bank",
+        "tryAgain": "Erneut versuchen",
+        "contact": "Kontakt",
+        "help": "Brauchen Sie Hilfe? Unser Team schließt die Buchung gemeinsam mit Ihnen ab.",
+        "appBarTitle": "Zahlung",
+        "appBarSuccess": "Abgeschlossen",
+        "appBarFail": "Nicht abgeschlossen",
+        "successEyebrow": "Buchung bestätigt",
+        "failEyebrow": "Zahlung nicht genehmigt",
+        "viewBooking": "Buchungsdetails ansehen",
+        "contactSupport": "Support kontaktieren"
+      },
+      "appBarTitle": "Buchung bestätigt",
+      "notFoundBar": "Buchung",
+      "refShort": "Nr.",
+      "heroTitle": "Alles erledigt",
+      "heroTitleName": "Alles erledigt, {{name}}",
+      "duration": "{{count}} Tage",
+      "duration_one": "{{count}} Tag",
+      "duration_other": "{{count}} Tage",
+      "paidInFull": "Vollständig bezahlt",
+      "actionsTitle": "Griffbereit halten",
+      "calendarHint": "Mit Erinnerung 2 Stunden vor Abholung",
+      "printHint": "Eine Papierkopie für den Schalter"
+    },
+    "results": {
+      "pickup": "Abholung",
+      "return": "Rückgabe",
+      "editSearch": "Suche ändern",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tage",
+      "title_one": "{{count}} Fahrzeug verfügbar",
+      "title_other": "{{count}} Fahrzeuge verfügbar",
+      "note": "Preise inkl. Steuern und Gebühren",
+      "sortLabel": "Ergebnisse sortieren",
+      "sort": {
+        "recommended": "Empfohlen",
+        "priceLow": "Niedrigster Preis",
+        "priceHigh": "Höchster Preis"
+      },
+      "pick": {
+        "cheapest": "Am günstigsten",
+        "roomiest": "Am meisten Platz",
+        "jump": "{{name}} in der Liste anzeigen"
+      },
+      "filters": "Filter",
+      "clearAll": "Alle löschen",
+      "loading": "Fahrzeuge für Ihre Daten werden gesucht…",
+      "seats_one": "{{count}} Sitz",
+      "seats_other": "{{count}} Sitze",
+      "bags_one": "{{count}} Gepäckstück",
+      "bags_other": "{{count}} Gepäckstücke",
+      "ac": "Klimaanlage",
+      "inc": {
+        "cdw": "Vollkasko (CDW)",
+        "theft": "Diebstahlschutz",
+        "taxes": "Steuern und Flughafengebühren"
+      },
+      "freeCancellation": "Kostenlose Stornierung",
+      "noDeposit": "Keine Kaution",
+      "deposit": "Kaution",
+      "fuelPolicy": "Voll/Voll-Tankregelung",
+      "totalFor_one": "Gesamt für {{count}} Tag",
+      "totalFor_other": "Gesamt für {{count}} Tage",
+      "perDay": "{{price}} pro Tag",
+      "select": "Auswählen",
+      "selectCar": "{{name}} auswählen",
+      "rentalTerms": "Mietbedingungen",
+      "empty": {
+        "title": "Keine Fahrzeuge für diese Daten",
+        "body": "Versuchen Sie andere Daten oder eine andere Abholstation. Die Verfügbarkeit ändert sich oft – ein zweiter Blick lohnt sich."
+      },
+      "filtered": {
+        "title": "Keine Fahrzeuge passen zu Ihren Filtern",
+        "body": "Entfernen Sie ein oder zwei Filter, um mehr Optionen zu sehen.",
+        "action": "Filter löschen"
+      },
+      "appTitle": "Verfügbare Fahrzeuge",
+      "pickupReturn": "Abholung & Rückgabe",
+      "badge": {
+        "bestPrice": "Bester Preis",
+        "mostSpace": "Am meisten Platz"
+      },
+      "error": {
+        "title": "Fahrzeuge konnten nicht geladen werden",
+        "body": "Meist ist das ein vorübergehendes Verbindungsproblem. Bitte versuchen Sie es erneut.",
+        "retry": "Erneut versuchen"
+      }
+    }
+  },
+  "carlist": {
+    "trip": "Ihre Reise",
+    "pickup": "Abholung",
+    "dropoff": "Rückgabe",
+    "out": "Hin",
+    "back": "Zurück",
+    "daysCount": "{{days}} Tage unterwegs",
+    "changeSearch": "Suche ändern",
+    "searching": "Flotte wird durchsucht",
+    "results": "Ergebnisse",
+    "filters": "Filter",
+    "close": "Schließen",
+    "showResults": "{{count}} Fahrzeuge anzeigen",
+    "zeroDeposit": "Ohne Kaution",
+    "secured": "Gesichert",
+    "vip": "VIP",
+    "freeCancel": "Kostenlose Stornierung",
+    "instant": "Sofortige Bestätigung"
+  },
+  "qnbPayment": {
+    "priceChanged": "Der Preis hat sich auf {{amount}} geändert. Bitte schließen Sie dieses Fenster und prüfen Sie Ihre Buchung vor der Zahlung.",
+    "tooManyAttempts": "Zu viele Zahlungsversuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
+    "carUnavailable": "Dieses Fahrzeug ist für Ihre Daten nicht mehr verfügbar. Bitte wählen Sie ein anderes.",
+    "invalidDates": "Bitte prüfen Sie Ihr Abhol- und Rückgabedatum.",
+    "couponInvalid": "Ihr Gutschein ist nicht mehr gültig. Bitte entfernen Sie ihn und versuchen Sie es erneut.",
+    "invalidCustomer": "Bitte prüfen Sie Name, E-Mail und Telefonnummer.",
+    "invalidCard": "Bitte prüfen Sie Ihre Kartendaten.",
+    "notAvailable": "Online-Zahlung ist gerade nicht möglich. Bitte kontaktieren Sie uns, um Ihre Buchung abzuschließen.",
+    "bankUnreachable": "Die Bank ist nicht erreichbar. Bitte versuchen Sie es gleich noch einmal.",
+    "networkError": "Verbindungsproblem. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+    "initError": "Die Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
+  },
+  "paymentResult": {
+    "verifyFailed": "Wir konnten Ihre Zahlung nicht überprüfen. Falls Ihre Karte belastet wurde, meldet sich unser Team bei Ihnen."
+  },
+  "reservation": {
+    "invalidDateRange": "Die Rückgabe muss nach der Abholung liegen."
+  },
+  "reservationPage": {
+    "steps": {
+      "vehicle": "Fahrzeug",
+      "driver": "Fahrer",
+      "trip": "Reise",
+      "extras": "Extras",
+      "payment": "Zahlung"
+    },
+    "stepOf": "Schritt {{current}} von {{total}}",
+    "secureCheckout": "Sicherer Checkout",
+    "boardingPass": "Bordkarte",
+    "route": "Ihre Route",
+    "from": "Von",
+    "to": "Nach",
+    "carRental": "Fahrzeugmiete",
+    "serviceFee": "Servicegebühr",
+    "showSummary": "Übersicht",
+    "hideSummary": "Schließen"
+  },
+  "reservationConfirmationPage": {
+    "eyebrow": "Buchung bestätigt",
+    "subtitle": "Ihr Fahrzeug ist reserviert. Halten Sie dieses Ticket für die Abholung bereit.",
+    "ticket": "Mietticket"
+  },
+  "paymentResultPage": {
+    "eyebrowSuccess": "Zahlung genehmigt",
+    "eyebrowFail": "Zahlung abgelehnt"
+  }
+}

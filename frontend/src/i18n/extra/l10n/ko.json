@@ -1,0 +1,322 @@
+{
+  "shell": {
+    "home": "홈",
+    "locations": "지점",
+    "search": "검색",
+    "help": "도움말",
+    "more": "더보기",
+    "back": "뒤로"
+  },
+  "booking": {
+    "checkout": {
+      "title": "확인 및 예약",
+      "subtitle": "보장 상품과 추가 옵션을 선택하고 운전자 정보를 입력해 주세요.",
+      "backToResults": "검색 결과로 돌아가기",
+      "close": "닫기",
+      "optional": "(선택)",
+      "perDay": "/ 일",
+      "daysCount_one": "{{count}}일",
+      "daysCount_other": "{{count}}일",
+      "notFoundBody": "방금 다른 고객이 예약했을 수 있어요. 검색 결과에서 다른 차량을 선택해 주세요.",
+      "progress": {
+        "label": "예약 진행 단계",
+        "search": "검색",
+        "selectCar": "차량 선택",
+        "details": "정보 및 추가 옵션",
+        "payment": "결제",
+        "stepOf": "{{total}}단계 중 {{current}}단계"
+      },
+      "protection": {
+        "title": "보장",
+        "subtitle": "차량 손상 시 부담할 금액을 선택하세요.",
+        "recommended": "추천",
+        "basicBadge": "기본 제공",
+        "fullName": "완전 보장",
+        "fullTagline": "손상 비용 최대 €1,500 보장",
+        "basicName": "기본",
+        "basicTagline": "사고 발생 시 면책금 전액 본인 부담",
+        "noExtraCost": "추가 비용 없음",
+        "basicDeposit": "인수 시 더 높은 보증금 승인",
+        "totalFor_one": "{{count}}일 {{amount}}",
+        "totalFor_other": "{{count}}일 {{amount}}",
+        "included": "포함",
+        "notIncluded": "미포함",
+        "features": {
+          "excess": "면책금 최대 €1,500 보장",
+          "deposit": "손상 시 보증금 차감 없음",
+          "bodyGlass": "긁힘, 찌그러짐, 유리 손상",
+          "roadside": "24시간 긴급 출동 및 견인 서비스"
+        },
+        "warningTitle": "손상 보장 없이 렌트하고 있어요",
+        "warningCta": "완전 보장 추가",
+        "selected": "선택됨",
+        "choose": "이 보장 선택"
+      },
+      "extras": {
+        "title": "추가 옵션",
+        "subtitle": "전체 렌트 기간 기준 가격이에요.",
+        "add": "추가",
+        "added": "추가됨"
+      },
+      "driver": {
+        "title": "운전자 정보",
+        "subtitle": "운전면허증에 기재된 그대로 입력해 주세요.",
+        "emailHint": "예약 확인서가 이 주소로 발송돼요.",
+        "phoneHint": "차량 인수 관련 안내에만 사용돼요.",
+        "ageHint": "운전자는 만 18세 이상이어야 해요.",
+        "countryHint": "운전면허증 발급 국가"
+      },
+      "trip": {
+        "title": "여행 정보",
+        "subtitle": "차량 인수 및 반납 장소와 일시",
+        "atTime": "{{time}}",
+        "sameLocationHint": "다른 장소에 반납하려면 끄세요.",
+        "flightHint": "항공편이 지연되어도 지점에서 대비할 수 있어요."
+      },
+      "payment": {
+        "subtitle": "오늘 결제할 금액을 선택하세요.",
+        "today": "오늘 결제",
+        "restAtPickup": "인수 시 {{amount}}",
+        "nothingAtPickup": "인수 시 추가 결제 없음",
+        "haveCoupon": "쿠폰 코드가 있으신가요?"
+      },
+      "consent": {
+        "prefix": "계속하면 ",
+        "terms": "렌트 약관",
+        "sep": ", ",
+        "preSale": "사전 고지 정보",
+        "and": " 및 ",
+        "privacy": "개인정보 처리방침",
+        "suffix": "에 동의하는 것으로 간주됩니다."
+      },
+      "cta": "결제하기",
+      "ctaShort": "계속",
+      "ctaNeedDates": "계속하려면 인수일과 반납일을 선택하세요.",
+      "ctaUnavailable": "선택한 날짜에는 이 차량을 이용할 수 없어요.",
+      "secure": "QNB 안전 결제 · 3D Secure",
+      "goodToKnow": "알아두세요",
+      "summary": {
+        "title": "예약 내역",
+        "pickup": "인수",
+        "return": "반납",
+        "rental": "차량 렌트",
+        "damageCover": "손상 보장",
+        "notCovered": "보장 안 됨",
+        "serviceFee": "서비스 수수료",
+        "total": "총액",
+        "forDays_one": "{{count}}일 기준",
+        "forDays_other": "{{count}}일 기준",
+        "payNow": "지금 결제",
+        "payAtPickup": "인수 시 결제",
+        "view": "요약 보기",
+        "details": "상세 정보",
+        "allIn": "세금 및 수수료 포함"
+      },
+      "help": {
+        "title": "예약 전 궁금한 점이 있으신가요?",
+        "body": "렌트에 관한 무엇이든 저희 팀이 기꺼이 도와드릴게요.",
+        "contact": "문의하기"
+      },
+      "back": "뒤로",
+      "band": {
+        "almost": "거의 다 됐어요"
+      }
+    },
+    "confirm": {
+      "title": "차량 예약이 완료됐어요",
+      "refLabel": "예약 번호",
+      "copy": "복사",
+      "copied": "복사됨",
+      "copyAria": "예약 번호 복사",
+      "copiedAnnounce": "예약 번호가 클립보드에 복사되었습니다",
+      "emailSent": "<1>{{email}}</1>(으)로 확인서를 보내드렸어요.",
+      "nextTitle": "다음 단계",
+      "next1Title": "받은편지함 확인",
+      "next1Text": "예약 확인서가 이메일로 발송됐어요. 카운터에서 예약 번호가 필요하니 잘 보관해 주세요.",
+      "next2Title": "운전면허증과 신용카드 지참",
+      "next2Text": "유효한 운전면허증과 신용카드가 필요하며, 모두 주 운전자 명의여야 해요.",
+      "next3Title": "인수 장소에서 만나요",
+      "next3Text": "{{place}}, {{date}} {{time}}",
+      "next3TextNoTime": "{{place}}, {{date}}",
+      "detailsTitle": "예약 상세 정보",
+      "orSimilar": "또는 동급 차량",
+      "pickup": "인수",
+      "return": "반납",
+      "driver": "주 운전자",
+      "priceTitle": "요금 요약",
+      "rentalDays": "차량 렌트 · {{count}}일",
+      "rentalDays_one": "차량 렌트 · {{count}}일",
+      "rentalDays_other": "차량 렌트 · {{count}}일",
+      "total": "총액",
+      "paidNow": "결제 완료 금액",
+      "dueAtPickup": "인수 시 결제 금액",
+      "addToCalendar": "캘린더에 추가",
+      "calendarTitle": "렌터카 인수",
+      "calendarDescription": "예약 번호: {{ref}}. 주 운전자 명의의 운전면허증과 신용카드를 지참하세요.",
+      "print": "인쇄",
+      "receiptTitle": "예약 영수증",
+      "notFoundTitle": "예약을 찾을 수 없어요",
+      "notFoundText": "확인 이메일의 링크를 확인해 주세요. 그래도 열리지 않으면 문의해 주시면 찾아드릴게요.",
+      "contact": "문의하기",
+      "payment": {
+        "successTitle": "결제가 완료됐어요",
+        "successText": "결제가 정상 처리되어 예약이 확정됐어요. 상세 내용은 곧 이메일로 받아보실 수 있어요.",
+        "failTitle": "결제가 완료되지 않았어요",
+        "failText": "아직 예약되지 않았어요. 같은 카드로 다시 시도하거나 다른 카드를 사용해 주세요.",
+        "reasonLabel": "은행 응답 내용",
+        "tryAgain": "다시 시도",
+        "contact": "문의하기",
+        "help": "도움이 필요하신가요? 저희 팀이 예약을 함께 완료해 드릴게요.",
+        "appBarTitle": "결제",
+        "appBarSuccess": "완료",
+        "appBarFail": "미완료",
+        "successEyebrow": "예약 확정",
+        "failEyebrow": "결제 승인 실패",
+        "viewBooking": "예약 상세 보기",
+        "contactSupport": "고객 지원 문의"
+      },
+      "appBarTitle": "예약 확정",
+      "notFoundBar": "예약",
+      "refShort": "번호",
+      "heroTitle": "준비가 끝났어요",
+      "heroTitleName": "{{name}}님, 준비가 끝났어요",
+      "duration": "{{count}}일",
+      "duration_one": "{{count}}일",
+      "duration_other": "{{count}}일",
+      "paidInFull": "전액 결제 완료",
+      "actionsTitle": "미리 챙겨 두세요",
+      "calendarHint": "인수 2시간 전 알림 포함",
+      "printHint": "카운터에 제시할 종이 사본"
+    },
+    "results": {
+      "pickup": "인수",
+      "return": "반납",
+      "editSearch": "검색 수정",
+      "days_one": "{{count}}일",
+      "days_other": "{{count}}일",
+      "title_one": "이용 가능한 차량 {{count}}대",
+      "title_other": "이용 가능한 차량 {{count}}대",
+      "note": "세금 및 수수료 포함 가격",
+      "sortLabel": "결과 정렬",
+      "sort": {
+        "recommended": "추천순",
+        "priceLow": "낮은 가격순",
+        "priceHigh": "높은 가격순"
+      },
+      "pick": {
+        "cheapest": "최저가",
+        "roomiest": "가장 넓은 공간",
+        "jump": "목록에서 {{name}} 보기"
+      },
+      "filters": "필터",
+      "clearAll": "모두 지우기",
+      "loading": "선택한 날짜의 차량을 찾고 있어요…",
+      "seats_one": "{{count}}인승",
+      "seats_other": "{{count}}인승",
+      "bags_one": "가방 {{count}}개",
+      "bags_other": "가방 {{count}}개",
+      "ac": "에어컨",
+      "inc": {
+        "cdw": "차량 손해 면책 (CDW)",
+        "theft": "도난 보장",
+        "taxes": "세금 및 공항 수수료"
+      },
+      "freeCancellation": "무료 취소",
+      "noDeposit": "보증금 없음",
+      "deposit": "보증금",
+      "fuelPolicy": "동일 연료량 반납",
+      "totalFor_one": "{{count}}일 총액",
+      "totalFor_other": "{{count}}일 총액",
+      "perDay": "1일 {{price}}",
+      "select": "선택",
+      "selectCar": "{{name}} 선택",
+      "rentalTerms": "렌트 약관",
+      "empty": {
+        "title": "선택한 날짜에 이용 가능한 차량이 없어요",
+        "body": "다른 날짜나 인수 장소로 검색해 보세요. 차량 현황은 자주 바뀌니 다시 확인해 볼 만해요."
+      },
+      "filtered": {
+        "title": "필터에 맞는 차량이 없어요",
+        "body": "필터를 한두 개 해제하면 더 많은 차량을 볼 수 있어요.",
+        "action": "필터 지우기"
+      },
+      "appTitle": "이용 가능한 차량",
+      "pickupReturn": "인수 및 반납",
+      "badge": {
+        "bestPrice": "최저가",
+        "mostSpace": "가장 넓은 공간"
+      },
+      "error": {
+        "title": "차량을 불러오지 못했어요",
+        "body": "일시적인 연결 문제일 가능성이 높아요. 다시 시도해 주세요.",
+        "retry": "다시 시도"
+      }
+    }
+  },
+  "carlist": {
+    "trip": "내 여행",
+    "pickup": "인수",
+    "dropoff": "반납",
+    "out": "출발",
+    "back": "반납",
+    "daysCount": "{{days}}일간의 여정",
+    "changeSearch": "검색 변경",
+    "searching": "차량을 찾는 중",
+    "results": "검색 결과",
+    "filters": "필터",
+    "close": "닫기",
+    "showResults": "차량 {{count}}대 보기",
+    "zeroDeposit": "보증금 0원",
+    "secured": "안심 보장",
+    "vip": "VIP",
+    "freeCancel": "무료 취소",
+    "instant": "즉시 확정"
+  },
+  "qnbPayment": {
+    "priceChanged": "요금이 {{amount}}(으)로 변경되었습니다. 이 창을 닫고 예약 내용을 확인한 후 결제해 주세요.",
+    "tooManyAttempts": "결제 시도 횟수가 너무 많습니다. 몇 분 후에 다시 시도해 주세요.",
+    "carUnavailable": "선택한 날짜에 이 차량을 더 이상 이용할 수 없습니다. 다른 차량을 선택해 주세요.",
+    "invalidDates": "인수일과 반납일을 확인해 주세요.",
+    "couponInvalid": "쿠폰이 더 이상 유효하지 않습니다. 쿠폰을 삭제하고 다시 시도해 주세요.",
+    "invalidCustomer": "이름, 이메일, 전화번호를 확인해 주세요.",
+    "invalidCard": "카드 정보를 확인해 주세요.",
+    "notAvailable": "현재 온라인 결제를 이용할 수 없습니다. 예약을 완료하려면 문의해 주세요.",
+    "bankUnreachable": "은행에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    "networkError": "연결에 문제가 있습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+    "initError": "결제를 시작할 수 없습니다. 다시 시도해 주세요."
+  },
+  "paymentResult": {
+    "verifyFailed": "결제를 확인할 수 없습니다. 카드에서 금액이 청구된 경우 저희 팀이 연락드리겠습니다."
+  },
+  "reservation": {
+    "invalidDateRange": "반납 시간은 인수 시간 이후여야 합니다."
+  },
+  "reservationPage": {
+    "steps": {
+      "vehicle": "차량",
+      "driver": "운전자",
+      "trip": "여행",
+      "extras": "추가 옵션",
+      "payment": "결제"
+    },
+    "stepOf": "{{total}}단계 중 {{current}}단계",
+    "secureCheckout": "안전 결제",
+    "boardingPass": "탑승권",
+    "route": "내 경로",
+    "from": "출발",
+    "to": "도착",
+    "carRental": "차량 렌트",
+    "serviceFee": "서비스 수수료",
+    "showSummary": "요약",
+    "hideSummary": "닫기"
+  },
+  "reservationConfirmationPage": {
+    "eyebrow": "예약 확정",
+    "subtitle": "차량이 예약되었어요. 인수 시 이 티켓을 준비해 주세요.",
+    "ticket": "렌트 티켓"
+  },
+  "paymentResultPage": {
+    "eyebrowSuccess": "결제 승인",
+    "eyebrowFail": "결제 거절"
+  }
+}

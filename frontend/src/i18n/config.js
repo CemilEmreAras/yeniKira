@@ -8,6 +8,13 @@ import enTranslations from './locales/en.json'
 import trTranslations from './locales/tr.json'
 
 const lazyLocales = import.meta.glob(['./locales/*.json', '!./locales/en.json', '!./locales/tr.json'])
+// Booking-flow texts (search results, checkout, payment, confirmation) for the other languages
+const lazyBookingTexts = import.meta.glob('./extra/l10n/*.json')
+// Language code -> booking text file (regional variants share the base language)
+const BOOKING_FILE = {
+  de: 'de', es: 'es', 'es-MX': 'es', fr: 'fr', it: 'it', nl: 'nl', pt: 'pt', 'pt-BR': 'pt',
+  pl: 'pl', ar: 'ar', ru: 'ru', zh: 'zh', 'zh-CN': 'zh', ko: 'ko', th: 'th'
+}
 
 // Language code -> locale file name (without .json)
 const LOCALE_FILE = {
@@ -52,10 +59,13 @@ const ensureLocale = (lng) => {
   const file = LOCALE_FILE[lng]
   const loader = file && lazyLocales[`./locales/${file}.json`]
   if (!loader || loading.has(lng)) return loading.get(lng)
-  const p = loader()
-    .then((mod) => {
+  const bookingLoader = BOOKING_FILE[lng] && lazyBookingTexts[`./extra/l10n/${BOOKING_FILE[lng]}.json`]
+  const p = Promise.all([loader(), bookingLoader ? bookingLoader() : null])
+    .then(([mod, booking]) => {
       // deep=true, overwrite=false: keep the HW Rental extra texts already added for en-US
       i18n.addResourceBundle(lng, 'translation', mod.default || mod, true, false)
+      // HW Rental booking texts take precedence over the older site-wide translations
+      if (booking) i18n.addResourceBundle(lng, 'translation', booking.default || booking, true, true)
       // Re-emit so components re-render with the newly loaded texts
       if (i18n.language === lng) i18n.changeLanguage(lng)
     })

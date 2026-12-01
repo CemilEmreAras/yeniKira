@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useId } from 'react';
+import useFocusTrap from '../hooks/useFocusTrap';
 import { useTranslation } from 'react-i18next';
 import { initQnbPayment } from '../services/api';
 
@@ -17,16 +18,8 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
     const ids = { title: `${uid}-title`, holder: `${uid}-holder`, number: `${uid}-number`, expiry: `${uid}-expiry`, cvc: `${uid}-cvc` };
     const amountLabel = Number.isFinite(Number(totalAmount)) ? Number(totalAmount).toFixed(2) : '';
 
-    // Escape closes the modal, but never while the payment request is running
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.key === 'Escape' && onClose && !loading) {
-                onClose();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onClose, loading]);
+    // Keep keyboard focus inside the dialog; Escape closes it, but never while paying
+    const dialogRef = useFocusTrap(true, { onEscape: () => { if (onClose && !loading) onClose(); } });
 
     const messageForError = (err) => {
         switch (err?.code) {
@@ -176,7 +169,7 @@ const QNBPaymentForm = ({ reservationData, totalAmount, currency, onClose, onErr
     };
 
     return (
-        <div role="dialog" aria-modal="true" aria-labelledby={ids.title} className="relative w-full max-w-[500px] max-h-[calc(100dvh-1.25rem)] overflow-y-auto mx-auto rounded-3xl bg-[#070B14]/95 backdrop-blur-2xl border border-white/10 shadow-[0_32px_90px_-15px_rgba(0,0,0,0.9)] text-white p-4 sm:p-5 overflow-x-hidden">
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={ids.title} className="relative w-full max-w-[500px] max-h-[calc(100dvh-1.25rem)] overflow-y-auto mx-auto rounded-3xl bg-[#070B14]/95 backdrop-blur-2xl border border-white/10 shadow-[0_32px_90px_-15px_rgba(0,0,0,0.9)] text-white p-4 sm:p-5 overflow-x-hidden">
             {/* Ambient Top Glow & Accent Line */}
             <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-36 bg-brand/15 blur-3xl rounded-full pointer-events-none" />
             <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-brand to-transparent pointer-events-none" />

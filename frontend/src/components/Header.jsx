@@ -6,6 +6,7 @@ import { useCurrency } from '../context/CurrencyContext'
 import { useLanguage } from '../context/LanguageContext'
 import { isBookingRoute, showBottomNav } from './appShell'
 import BrandLogo from './BrandLogo'
+import useFocusTrap from '../hooks/useFocusTrap'
 
 const EASE = [0.16, 1, 0.3, 1]
 
@@ -39,6 +40,8 @@ function Header() {
   const { currency, changeCurrency } = useCurrency()
   const { language, changeLanguage } = useLanguage()
   const [menuOpen, setMenuOpen] = useState(false)
+  // Mobile menu: keep keyboard focus inside, Escape closes it
+  const menuRef = useFocusTrap(menuOpen, { onEscape: () => setMenuOpen(false) })
   const [localeOpen, setLocaleOpen] = useState(false)
   const [scrolledRaw, setScrolled] = useState(false)
   const [hovered, setHovered] = useState(null)
@@ -262,6 +265,10 @@ function Header() {
             animate={{ clipPath: `circle(150% at ${menuOrigin})` }}
             exit={{ clipPath: `circle(0% at ${menuOrigin})` }}
             transition={{ duration: 0.7, ease: EASE }}
+            ref={menuRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('shell.more', 'Menu')}
             className="fixed inset-0 z-[10005] flex flex-col overflow-y-auto bg-ink px-6 pb-32 pt-28 text-white lg:hidden"
           >
             <div className="hw-grid-dots pointer-events-none absolute inset-0 opacity-30" />

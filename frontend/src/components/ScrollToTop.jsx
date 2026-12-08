@@ -11,7 +11,8 @@ export default function ScrollToTop() {
 
   // Route change reset
   useEffect(() => {
-    window.scrollTo(0, 0)
+    // instant: the site's smooth scroll-behavior would otherwise animate (and can be interrupted)
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pathname])
 
   // Track scroll depth across all pages
@@ -35,6 +36,9 @@ export default function ScrollToTop() {
   const handleScrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  // The admin panel has its own layout; no floating back-to-top button there
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return null
 
   // Radius = 19, Circumference = 2 * PI * 19 ≈ 119.38
   const circumference = 119.38

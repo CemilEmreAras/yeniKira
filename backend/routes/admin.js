@@ -2,7 +2,9 @@ const express = require('express');
 const crypto = require('crypto');
 const { clientIp } = require('../services/rateLimit');
 const router = express.Router();
-const { getAllReservations, getReservationByOrderId, recordReservation, deleteReservation } = require('../services/reservationStore');
+const { getAllReservations, getReservationByOrderId, deleteReservation, updateReservationFields } = require('../services/reservationStore');
+const { buildTurevBooking, extractRezId } = require('../services/turevBooking');
+const { connectDB, isDBConnected } = require('../config/db');
 const { saveReservation } = require('../services/externalApiService');
 const { addReservedCar } = require('../services/reservationCache');
 const { getExchangeRates } = require('../services/currencyService');
@@ -142,106 +144,100 @@ router.get('/analytics', authMiddleware, async (req, res) => {
     }
 });
 
-// POST /api/admin/retry-turve - Türev API'ye düşmeyen rezervasyonu manuel tekrar gönder
+// POST /api/admin/retry-turve - Türev'e düşmeyen (ödemesi alınmış) rezervasyonu tekrar gönder
 router.post('/retry-turve', authMiddleware, async (req, res) => {
     try {
-        const { orderId } = req.body;
+        const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId : '';
         if (!orderId) {
             return res.status(400).json({ error: 'OrderId gereklidir' });
         }
 
         const record = await getReservationByOrderId(orderId);
         if (!record || !record.pendingData) {
-            return res.status(404).json({ error: 'Rezervasyon veya ham ham veri bulunamadı' });
+            return res.status(404).json({ error: "Rezervasyonun ham verisi bulunamadı; Türev'e manuel girilmesi gerekiyor." });
+        }
+        if (record.status === 'SUCCESS' && record.externalRezId) {
+            return res.status(409).json({ error: "Bu rezervasyon zaten Türev'de kayıtlı.", externalRezId: record.externalRezId });
         }
 
-        const pendingData = record.pendingData;
-        console.log(`🔄 Admin manuel Türev API tekrar gönderme başlatıldı: ${orderId}`);
-
-        const {
-            pickupId,
-            dropoffId,
-            user,
-            carsParkId,
-            groupId,
-            rezId,
-            pickupDate,
-            dropoffDate,
-            pickupHour = 10,
-            pickupMin = 0,
-            dropoffHour = 10,
-            dropoffMin = 0,
-            pickupLocation,
-            dropoffLocation,
-            currency,
-            extras = {},
-            calculatedBasePrice,
-            car
-        } = pendingData;
-
-        const externalReservation = await saveReservation({
-            pickupId,
-            dropoffId,
-            name: user.firstName,
-            surname: user.lastName,
-            mobilePhone: user.phone,
-            mailAddress: user.email,
-            rentalId: user.licenseNumber || user.passportNo || '',
-            carsParkId,
-            groupId,
-            rezId,
-            pickupDate,
-            dropoffDate,
-            pickupHour,
-            pickupMin,
-            dropoffHour,
-            dropoffMin,
-            address: pickupLocation?.address || '',
-            district: pickupLocation?.district || '',
-            city: pickupLocation?.city || '',
-            country: user.country || '',
-            flightNumber: user.flightNumber || '',
-            currency: currency || car?.currency || 'EURO',
-            babySeat: extras.babySeat ? 'ON' : 'OFF',
-            navigation: extras.navigation ? 'ON' : 'OFF',
-            additionalDriver: extras.additionalDriver ? 'ON' : 'OFF',
-            cdw: extras.cdw ? 'ON' : 'OFF',
-            scdw: extras.scdw ? 'ON' : 'OFF',
-            lcf: extras.lcf ? 'ON' : 'OFF',
-            youngDriver: extras.youngDriver ? 'ON' : 'OFF',
-            yourRezId: orderId,
-            yourRentPrice: calculatedBasePrice || 0,
-            yourExtraPrice: extras.totalExtraPrice || 0,
-            yourDropPrice: dropoffLocation?.sameLocation ? 0 : (car?.drop || 0),
-            paymentType: 1
-        });
-
-        const externalRezId = Array.isArray(externalReservation)
-            ? (externalReservation[0]?.rez_id || externalReservation[0]?.id)
-            : (externalReservation?.rez_id || externalReservation?.id || orderId);
-
-        if (rezId && carsParkId) {
-            addReservedCar(rezId, carsParkId, pickupDate, dropoffDate);
+        const pd = record.pendingData;
+        const externalReservation = await saveReservation(buildTurevBooking(pd, orderId));
+        const externalRezId = extractRezId(externalReservation);
+        if (!externalRezId) {
+            return res.status(502).json({ error: "Türev rezervasyon numarası döndürmedi." });
         }
 
-        // Güncellenmiş başarılı kaydı kaydet
-        recordReservation({
-            ...record,
-            externalRezId,
+        if (pd.rezId && pd.carsParkId) addReservedCar(pd.rezId, pd.carsParkId, pd.pickupDate, pd.dropoffDate);
+
+        const updated = await updateReservationFields(orderId, {
             status: 'SUCCESS',
+            externalRezId: String(externalRezId),
             errorMessage: null
         });
 
         res.json({
             success: true,
-            message: 'Rezervasyon Türev Sistemine başarıyla aktarıldı!',
-            externalRezId
+            message: "Rezervasyon Türev sistemine aktarıldı.",
+            externalRezId,
+            reservation: updated
         });
-
     } catch (error) {
-        console.error('❌ Admin manuel Türev gonderme hatasi:', error.message);
-        res.status(500).json({ error: 'Türev API aktarımı başarısız oldu', details: error.message });
+        console.error('❌ Admin Türev tekrar gönderme hatası:', error.message);
+        res.status(500).json({ error: 'Türev aktarımı başarısız oldu', details: error.message });
     }
+});
+
+// PATCH /api/admin/reservations/:orderId - Yönetici notu / çözüldü işareti
+router.patch('/reservations/:orderId', authMiddleware, async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        const patch = {};
+        if (typeof req.body?.adminNote === 'string') patch.adminNote = req.body.adminNote.slice(0, 2000);
+        if (typeof req.body?.resolved === 'boolean') patch.resolvedAt = req.body.resolved ? new Date().toISOString() : null;
+        if (Object.keys(patch).length === 0) {
+            return res.status(400).json({ error: 'Güncellenecek alan yok.' });
+        }
+        const updated = await updateReservationFields(orderId, patch);
+        if (!updated) return res.status(404).json({ error: 'Rezervasyon bulunamadı.' });
+        res.json({ success: true, reservation: updated });
+    } catch (error) {
+        console.error('❌ Admin rezervasyon güncelleme hatası:', error.message);
+        res.status(500).json({ error: 'Rezervasyon güncellenemedi' });
+    }
+});
+
+// GET /api/admin/health - Canlıya çıkış kontrol listesi (sadece "tanımlı mı", değer asla dönmez)
+router.get('/health', authMiddleware, async (req, res) => {
+    const has = (k) => Boolean((process.env[k] || '').trim());
+    let dbConnected = false;
+    try {
+        await connectDB();
+        dbConnected = isDBConnected();
+    } catch { dbConnected = false; }
+    const turevMode = (process.env.TUREV_MODE || 'mock').toLowerCase() === 'live' ? 'live' : 'mock';
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        success: true,
+        environment: process.env.NODE_ENV || 'development',
+        checks: [
+            { key: 'database', label: 'Veritabanı (MongoDB)', ok: has('MONGODB_URI') && dbConnected, configured: has('MONGODB_URI'), required: true,
+              hint: 'MONGODB_URI tanımlı ve bağlantı başarılı olmalı. Olmadan online ödeme açılmaz.' },
+            { key: 'payments', label: 'QNB sanal POS', ok: has('QNB_MERCHANT_ID') && has('QNB_STORE_KEY') && has('QNB_USER_CODE'), required: true,
+              hint: 'QNB_MERCHANT_ID, QNB_USER_CODE ve QNB_STORE_KEY girilmeli.' },
+            { key: 'backendUrl', label: 'Banka dönüş adresi (BACKEND_URL)', ok: has('BACKEND_URL') || has('BASE_URL'), required: true,
+              hint: 'Örn. https://yenikira-be.vercel.app' },
+            { key: 'frontendUrl', label: 'Site adresi (FRONTEND_URL)', ok: has('FRONTEND_URL'), required: true,
+              hint: 'Ödeme sonrası müşterinin döneceği site adresi.' },
+            { key: 'turev', label: 'Türev bağlantısı', ok: turevMode === 'live' && has('TUREV_API_URL') && has('TUREV_KEY_HACK'), required: true,
+              hint: turevMode === 'live' ? 'TUREV_API_URL ve anahtarlar girilmeli.' : 'Şu an örnek (mock) veriyle çalışıyor. Hesap gelince TUREV_MODE=live yapılmalı.' },
+            { key: 'smtp', label: 'E-posta (SMTP)', ok: has('SMTP_HOST') && has('SMTP_USER') && has('SMTP_PASS'), required: true,
+              hint: 'Onay e-postaları için SMTP_HOST, SMTP_USER, SMTP_PASS.' },
+            { key: 'adminKey', label: 'Yönetici anahtarı', ok: (process.env.ADMIN_SECRET_KEY || '').trim().length >= 24, required: false,
+              hint: 'En az 24 karakterlik rastgele bir anahtar önerilir.' }
+        ],
+        turevMode,
+        dbConnected
+    });
 });
 
 // DELETE /api/admin/reservations/:orderId - Rezervasyon kaydını sil

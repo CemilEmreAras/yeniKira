@@ -47,6 +47,9 @@ const ReservationSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.Mixed,
     default: null
   },
+  // Admin panel: internal note and "handled" marker (e.g. a Türev error that was fixed by phone)
+  adminNote: { type: String, default: '' },
+  resolvedAt: { type: Date, default: null },
   createdAt: {
     type: Date,
     default: Date.now,

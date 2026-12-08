@@ -84,6 +84,19 @@ const QUARTER_MONTH_RANGES = {
     4: 'Eki-Ara'
 };
 
+// Whole-word match ("uk" must not match "Phuket", "georgia" is still fine as a word)
+const LETTER = 'a-z0-9çğıöşüâîû';
+const keywordRegexCache = new Map();
+const keywordMatches = (haystack, kw) => {
+    let re = keywordRegexCache.get(kw);
+    if (!re) {
+        const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        re = new RegExp(`(^|[^${LETTER}])${escaped}($|[^${LETTER}])`, 'i');
+        keywordRegexCache.set(kw, re);
+    }
+    return re.test(haystack);
+};
+
 /**
  * Normalizes a reservation's pickup location label and infers its geographical region.
  */
@@ -102,11 +115,11 @@ const resolveLocationAndRegion = (record) => {
         locationLabel = rawAddress;
     }
 
-    const searchHaystack = `${rawCity} ${rawAddress} ${rawStoredLoc} ${record?.dropoffLocationName || ''}`.toLowerCase();
+    const searchHaystack = `${rawCity} ${rawAddress} ${rawStoredLoc} ${record?.dropoffLocationName || ''}`.replace(/İ/g, 'i').toLowerCase().normalize('NFC');
 
     let regionId = 'other';
     for (const group of REGION_KEYWORDS) {
-        if (group.keywords.some(kw => searchHaystack.includes(kw))) {
+        if (group.keywords.some(kw => keywordMatches(searchHaystack, kw))) {
             regionId = group.id;
             break;
         }

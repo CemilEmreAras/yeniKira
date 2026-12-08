@@ -27,7 +27,7 @@ const Privacy = lazy(() => import('./pages/Privacy'))
 const PreSaleAgreement = lazy(() => import('./pages/PreSaleAgreement'))
 const DeliveryReturnPolicy = lazy(() => import('./pages/DeliveryReturnPolicy'))
 const PaymentResult = lazy(() => import('./pages/PaymentResult'))
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 function AnimatedAppContent() {
@@ -35,6 +35,17 @@ function AnimatedAppContent() {
   const isHome = location.pathname === '/'
   const booking = isBookingRoute(location.pathname)
   const tabBar = showBottomNav(location.pathname)
+
+  // The admin panel is a standalone app: no site header, footer or cookie banner.
+  if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
+    return (
+      <Suspense fallback={<div className="grid min-h-[100svh] place-items-center bg-ink"><span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" /></div>}>
+        <Routes location={location}>
+          <Route path="/admin/*" element={<AdminApp />} />
+        </Routes>
+      </Suspense>
+    )
+  }
 
   return (
     <div className={`App ${tabBar ? 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}>
@@ -76,7 +87,6 @@ function AnimatedAppContent() {
                 <Route path="/delivery-return-policy" element={<DeliveryReturnPolicy />} />
                 <Route path="/payment-success" element={<PaymentResult />} />
                 <Route path="/payment-fail" element={<PaymentResult />} />
-                <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </motion.div>

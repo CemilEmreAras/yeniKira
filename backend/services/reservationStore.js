@@ -233,7 +233,32 @@ const deleteReservation = async (orderId) => {
     return memoryDeleted || dbDeleted;
 };
 
+/**
+ * Update only the given fields of an existing record (keeps createdAt, customer data, etc.).
+ * Allowed: status, externalRezId, errorMessage, adminNote, resolvedAt.
+ */
+const UPDATABLE = ['status', 'externalRezId', 'errorMessage', 'adminNote', 'resolvedAt'];
+const updateReservationFields = async (orderId, patch = {}) => {
+    const existing = await getReservationByOrderId(orderId);
+    if (!existing) return null;
+    const changes = {};
+    for (const k of UPDATABLE) if (k in patch) changes[k] = patch[k];
+    const updated = { ...existing, ...changes, updatedAt: new Date().toISOString() };
+    confirmedReservations.set(orderId, updated);
+    saveStore();
+    try {
+        await connectDB();
+        if (isDBConnected()) {
+            await Reservation.updateOne({ orderId }, { $set: { ...changes, updatedAt: new Date() } });
+        }
+    } catch (e) {
+        console.error(`❌ Rezervasyon güncelleme hatası (${orderId}):`, e.message);
+    }
+    return updated;
+};
+
 module.exports = {
+    updateReservationFields,
     recordReservationAsync,
     recordReservation,
     getAllReservations,

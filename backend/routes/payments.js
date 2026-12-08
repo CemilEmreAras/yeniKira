@@ -18,6 +18,7 @@ const { recordReservationAsync } = require('../services/reservationStore');
 const { applyCouponUsageAsync } = require('../services/couponStore');
 const { computeQuote, clientAmountMatches, PricingError } = require('../services/pricingService');
 const { rateLimit } = require('../services/rateLimit');
+const { buildTurevBooking, extractRezId } = require('../services/turevBooking');
 
 // ==========================================
 // QNB FINANSBANK VPOS (PayFor) 3D SECURE
@@ -350,34 +351,11 @@ router.post('/qnb-callback', rateLimit({ name: 'qnb-callback', limit: 30, window
 });
 
 const finalizePaidOrder = async (res, orderId, pd) => {
-    const [pickupHour, pickupMin] = String(pd.pickupTime || '10:00').split(':').map((n) => parseInt(n, 10) || 0);
-    const [dropoffHour, dropoffMin] = String(pd.dropoffTime || '10:00').split(':').map((n) => parseInt(n, 10) || 0);
-    const sel = pd.extras?.selected || {};
-    const onOff = (k) => (sel[k] ? 'ON' : 'OFF');
-
     let externalReservation = null;
     let lastError = null;
     for (let attempt = 1; attempt <= 2; attempt++) {
         try {
-            externalReservation = await saveReservation({
-                pickupId: pd.pickupId, dropoffId: pd.dropoffId,
-                name: pd.user.firstName, surname: pd.user.lastName,
-                mobilePhone: pd.user.phone, mailAddress: pd.user.email,
-                rentalId: pd.user.licenseNumber || '',
-                carsParkId: pd.carsParkId, groupId: pd.groupId, rezId: pd.rezId,
-                pickupDate: pd.pickupDate, dropoffDate: pd.dropoffDate,
-                pickupHour, pickupMin, dropoffHour, dropoffMin,
-                address: pd.pickupLocation?.address || '', district: pd.pickupLocation?.district || '', city: pd.pickupLocation?.city || '',
-                country: pd.user.country || '', flightNumber: pd.user.flightNumber || '',
-                currency: 'EURO',
-                babySeat: onOff('babySeat'), navigation: onOff('navigation'), additionalDriver: onOff('additionalDriver'),
-                cdw: onOff('cdw'), scdw: onOff('scdw'), lcf: 'OFF', youngDriver: onOff('youngDriver'),
-                yourRezId: orderId,
-                yourRentPrice: pd.basePrice || 0,
-                yourExtraPrice: pd.extras?.totalExtrasPrice || 0,
-                yourDropPrice: pd.dropoffLocation?.sameLocation ? 0 : (pd.car?.drop || 0),
-                paymentType: 1
-            });
+            externalReservation = await saveReservation(buildTurevBooking(pd, orderId));
             lastError = null;
             break;
         } catch (err) {
@@ -387,8 +365,7 @@ const finalizePaidOrder = async (res, orderId, pd) => {
         }
     }
 
-    const first = Array.isArray(externalReservation) ? externalReservation[0] : externalReservation;
-    const externalRezId = first?.rez_id || first?.id || first?.Rez_ID || null;
+    const externalRezId = extractRezId(externalReservation);
     const base = {
         orderId, user: pd.user, car: pd.car,
         pickupDate: pd.pickupDate, dropoffDate: pd.dropoffDate, pickupTime: pd.pickupTime, dropoffTime: pd.dropoffTime,

@@ -23,17 +23,17 @@ function SEO({
   const currentUrl = queryLang ? `${baseUrl}?lang=${encodeURIComponent(queryLang)}` : baseUrl
   
   // Default values
-  const defaultTitle = 'HW Rental - Car Rental Platform'
-  const defaultDescription = 'Rent a car with HW Rental. Find the perfect vehicle for your journey with competitive prices and reliable service.'
+  const defaultTitle = 'HW Drive - Car Rental Platform'
+  const defaultDescription = 'Rent a car with HW Drive. Find the perfect vehicle for your journey with competitive prices and reliable service.'
   const defaultImage = `${siteUrl}/images/home-hero-desktop-v2.webp`
   
   const hasBrandInTitle = title && /hw ?rental/i.test(title)
   const seoTitle = title
-    ? (hasBrandInTitle ? title : `${title} | HW Rental`)
+    ? (hasBrandInTitle ? title : `${title} | HW Drive`)
     : defaultTitle
   const seoDescription = description || defaultDescription
   const seoImage = image || defaultImage
-  const seoKeywords = keywords || 'car rental, rent a car, vehicle rental, car hire, mobility, hw rental'
+  const seoKeywords = keywords || 'car rental, rent a car, vehicle rental, car hire, mobility, hw drive'
 
   return (
     <Helmet>
@@ -74,7 +74,7 @@ function SEO({
         ko: 'ko_KR',
         th: 'th_TH'
       }[lang] || 'en_US'} />
-      <meta property="og:site_name" content="HW Rental" />
+      <meta property="og:site_name" content="HW Drive" />
       
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -84,7 +84,7 @@ function SEO({
       <meta name="twitter:image" content={seoImage} />
       
       {/* Additional Meta Tags */}
-      <meta name="author" content="HW Rental" />
+      <meta name="author" content="HW Drive" />
       
       {/* Alternate Languages */}
       {!noindex && (

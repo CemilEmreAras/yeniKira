@@ -71,7 +71,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/', (req, res) => {
-  res.json({ message: 'HW Rental API', timestamp: new Date().toISOString() });
+  res.json({ message: 'HW Drive API', timestamp: new Date().toISOString() });
 });
 
 app.use('/api/cars', require('../routes/cars'));

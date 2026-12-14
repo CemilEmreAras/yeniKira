@@ -1,4 +1,4 @@
-# HW Rental — Booking flow design spec
+# HW Drive — Booking flow design spec
 
 Applies to: `/cars` (results), `/reservation/:id` (checkout), `/reservation-confirmation/:no`, `/payment-success|fail`.
 The marketing pages use the expressive "Night Drive" language (DESIGN.md). **The booking flow does not.**

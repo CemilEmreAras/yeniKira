@@ -142,7 +142,7 @@ function downloadIcs({ start, uid, title, description, location }) {
   const now = new Date()
   const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`
   const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HW Rental//Booking//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HW Drive//Booking//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${icsText(uid)}@hwrental`,
     `DTSTAMP:${stamp}`,
@@ -447,7 +447,7 @@ function ReservationConfirmation() {
         <div className="mx-auto max-w-[880px] px-4 sm:px-6">
           {/* Print-only receipt header */}
           <div className="mb-4 hidden items-baseline justify-between border-b border-slate-300 pb-3 print:flex">
-            <span className="text-lg font-semibold text-black">HW Rental</span>
+            <span className="text-lg font-semibold text-black">HW Drive</span>
             <span className="text-sm text-slate-600">{t('booking.confirm.receiptTitle')}</span>
           </div>
 

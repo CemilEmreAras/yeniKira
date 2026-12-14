@@ -56,7 +56,7 @@ function Login() {
         <div className="flex items-center gap-3">
           <BrandMark className="h-11 w-11" />
           <div>
-            <p className="text-[17px] font-bold tracking-tight text-ink">HW Rental</p>
+            <p className="text-[17px] font-bold tracking-tight text-ink">HW Drive</p>
             <p className="text-[13px] text-slate-500">Yönetim paneli</p>
           </div>
         </div>
@@ -140,7 +140,7 @@ function Shell() {
         <div className="flex items-center gap-3 px-2">
           <BrandMark className="h-9 w-9" />
           <div className="leading-tight">
-            <p className="text-[15px] font-bold tracking-tight text-white">HW Rental</p>
+            <p className="text-[15px] font-bold tracking-tight text-white">HW Drive</p>
             <p className="text-[12px] text-white/50">Yönetim paneli</p>
           </div>
         </div>

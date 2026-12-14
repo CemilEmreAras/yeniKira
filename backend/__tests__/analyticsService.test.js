@@ -79,7 +79,7 @@ describe('Admin Analytics Service', () => {
         });
     });
 
-    test('should treat PayPart collected amount as HW Rental profit', () => {
+    test('should treat PayPart collected amount as HW Drive profit', () => {
         const fin = extractFinancialMetrics(sampleReservations[0], 'EUR');
         expect(fin.totalRevenue).toBe(120);
         expect(fin.payPartProfit).toBe(46);

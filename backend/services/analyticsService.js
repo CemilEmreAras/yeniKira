@@ -219,8 +219,8 @@ const extractExtrasInfo = (record) => {
 };
 
 /**
- * Calculates total revenue & HW Rental PayPart profit in target currency.
- * PayPart collected amount is treated as HW Rental's direct profit ("bizim karımız").
+ * Calculates total revenue & HW Drive PayPart profit in target currency.
+ * PayPart collected amount is treated as HW Drive's direct profit ("bizim karımız").
  */
 const extractFinancialMetrics = (record, targetCurrency = 'EUR', rates = null) => {
     const pd = record?.pendingData || {};
@@ -249,7 +249,7 @@ const extractFinancialMetrics = (record, targetCurrency = 'EUR', rates = null) =
         // When PayPart is selected (paymentAmount < totalPrice - 0.05), paymentAmount IS the PayPart collected!
         if (pd.paymentType === 'payFull' || (rawTotalPrice > 0 && Math.abs(rawPaymentAmt - rawTotalPrice) < 0.05 && rawBasePrice > 0)) {
             paymentMode = 'payFull';
-            // Calculate HW Rental's share (10% commission + CDW + SCDW + Extended Free Cancellation - discount)
+            // Calculate HW Drive's share (10% commission + CDW + SCDW + Extended Free Cancellation - discount)
             let days = 1;
             if (record?.pickupDate && record?.dropoffDate) {
                 const diffH = (new Date(record.dropoffDate) - new Date(record.pickupDate)) / (1000 * 60 * 60);

@@ -477,7 +477,7 @@ function Franchise() {
                   className="mt-6 text-[clamp(2.2rem,5vw,4.25rem)] font-extrabold leading-[0.98] tracking-[-0.04em]"
                 />
               </div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">{t('franchise.hwrentalStandard', 'HW Rental Standard')}</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">{t('franchise.hwrentalStandard', 'HW Drive Standard')}</span>
             </div>
             <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {businessModels.map((m, i) => (

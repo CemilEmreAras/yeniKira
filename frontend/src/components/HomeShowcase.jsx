@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 
-// HW Rental ana sayfa vitrini: araç sınıfları + kapanış çağrısı (CTA)
+// HW Drive ana sayfa vitrini: araç sınıfları + kapanış çağrısı (CTA)
 // Görseller scripts/generate-art.cjs ile üretilir (public/images/mock-cars).
 
 const CLASSES = [

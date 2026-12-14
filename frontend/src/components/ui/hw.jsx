@@ -1,5 +1,5 @@
 /* =====================================================================
- * HW Rental UI kiti — "Night Drive" tasarım dili
+ * HW Drive UI kiti — "Night Drive" tasarım dili
  * Tüm sayfalar bu parçaları kullanır. Tasarım kuralları: DESIGN.md
  * ===================================================================== */
 import { useEffect, useRef, useState } from 'react'

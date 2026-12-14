@@ -44,7 +44,7 @@ function Footer() {
           <div>
             <Link to="/" onClick={toTop} className="inline-block">
               <BrandLogo markClassName="h-11 w-11" textClassName="text-[26px]" />
-              <span className="sr-only">HW Rental</span>
+              <span className="sr-only">HW Drive</span>
             </Link>
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-400">{t('footer.description')}</p>
             <div className="mt-6 flex gap-2">
@@ -105,7 +105,7 @@ function Footer() {
         aria-hidden
         className="pointer-events-none select-none px-2 text-center font-extrabold leading-[0.75] tracking-[-0.06em]"
       >
-        <span className="block translate-y-[14%] whitespace-nowrap bg-gradient-to-b from-white/[0.16] to-white/0 bg-clip-text text-[16vw] text-transparent">HW Rental</span>
+        <span className="block translate-y-[14%] whitespace-nowrap bg-gradient-to-b from-white/[0.16] to-white/0 bg-clip-text text-[16vw] text-transparent">HW Drive</span>
       </motion.div>
     </footer>
   )

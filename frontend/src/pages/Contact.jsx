@@ -150,7 +150,7 @@ function Contact() {
     },
     {
       q: t('contact.quickFaq2Q', 'Havalimanında aracı nasıl teslim alırım?'),
-      a: t('contact.quickFaq2A', 'Gelen yolcu çıkış kapısında HW Rental karşılama görevlimiz isim tabelasıyla sizi karşılar. Banko kuyruğunda beklemeden doğrudan araç başına geçip anahtarınızı 2 dakikada teslim alırsınız.')
+      a: t('contact.quickFaq2A', 'Gelen yolcu çıkış kapısında HW Drive karşılama görevlimiz isim tabelasıyla sizi karşılar. Banko kuyruğunda beklemeden doğrudan araç başına geçip anahtarınızı 2 dakikada teslim alırsınız.')
     },
     {
       q: t('contact.quickFaq3Q', 'Depozito blokesi ne zaman çözülür?'),
@@ -431,7 +431,7 @@ function Contact() {
             {/* left: promise */}
             <div className="lg:col-span-5">
               <div className="lg:sticky lg:top-28">
-                <MonoTag index="02">{t('contact.assuranceBadge', 'HW Rental Assurance')}</MonoTag>
+                <MonoTag index="02">{t('contact.assuranceBadge', 'HW Drive Assurance')}</MonoTag>
                 <WordReveal
                   as="h2"
                   text={t('contact.curbsidePromiseTitle')}

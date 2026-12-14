@@ -45,7 +45,7 @@ i18n
     }
   })
 
-// HW Rental: sayfaya özel ek metinler (src/i18n/extra/*.json -> { en: {...}, tr: {...} })
+// HW Drive: sayfaya özel ek metinler (src/i18n/extra/*.json -> { en: {...}, tr: {...} })
 // Diğer diller İngilizceye düşer (fallbackLng: 'en').
 const extras = import.meta.glob('./extra/*.json', { eager: true })
 for (const mod of Object.values(extras)) {
@@ -62,9 +62,9 @@ const ensureLocale = (lng) => {
   const bookingLoader = BOOKING_FILE[lng] && lazyBookingTexts[`./extra/l10n/${BOOKING_FILE[lng]}.json`]
   const p = Promise.all([loader(), bookingLoader ? bookingLoader() : null])
     .then(([mod, booking]) => {
-      // deep=true, overwrite=false: keep the HW Rental extra texts already added for en-US
+      // deep=true, overwrite=false: keep the HW Drive extra texts already added for en-US
       i18n.addResourceBundle(lng, 'translation', mod.default || mod, true, false)
-      // HW Rental booking texts take precedence over the older site-wide translations
+      // HW Drive booking texts take precedence over the older site-wide translations
       if (booking) i18n.addResourceBundle(lng, 'translation', booking.default || booking, true, true)
       // Re-emit so components re-render with the newly loaded texts
       if (i18n.language === lng) i18n.changeLanguage(lng)

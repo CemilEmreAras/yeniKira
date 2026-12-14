@@ -73,7 +73,7 @@ export default function Finance() {
 
   const exportCsv = () => {
     if (!data) return
-    const out = [[`HW Rental finans raporu (${currency})`], []]
+    const out = [[`HW Drive finans raporu (${currency})`], []]
     out.push(['Dönem', 'Rezervasyon', 'Başarılı', 'Hatalı', 'Gelir', 'Kâr', 'Marj %'])
     data.timeSeries.forEach((r) => out.push([r.label, r.count, r.successCount, r.errorCount, r.totalRevenue.toFixed(2), r.payPartProfit.toFixed(2), r.profitMargin]))
     out.push([], ['Lokasyon', 'Bölge', 'Rezervasyon', 'Gelir', 'Kâr', 'Kâr payı %'])

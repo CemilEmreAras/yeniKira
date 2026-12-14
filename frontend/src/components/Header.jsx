@@ -145,7 +145,7 @@ function Header() {
               : `mt-0 w-full border-b border-white/5 px-5 py-4 sm:px-8 ${solidTop ? 'bg-ink' : 'bg-gradient-to-b from-ink/90 to-ink/0'}`
           }`}
         >
-          <Link to="/" onClick={() => go('/')} className="flex shrink-0 items-center" aria-label="HW Rental">
+          <Link to="/" onClick={() => go('/')} className="flex shrink-0 items-center" aria-label="HW Drive">
             <motion.span layout className="inline-flex">
               <BrandLogo
                 markClassName={scrolled ? 'h-8 w-8' : 'h-9 w-9 sm:h-10 sm:w-10'}

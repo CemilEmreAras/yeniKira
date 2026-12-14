@@ -20,7 +20,7 @@ const isDev = false
 
 
 /* =====================================================================
- * HW Rental — Checkout presentation helpers (display only, no business logic)
+ * HW Drive — Checkout presentation helpers (display only, no business logic)
  * Design spec: frontend/BOOKING.md → "Checkout"
  * ===================================================================== */
 

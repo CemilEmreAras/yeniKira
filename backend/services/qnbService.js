@@ -64,7 +64,7 @@ const create3DPayload = (params) => {
             Lang: ['tr', 'en', 'de', 'es', 'fr', 'it', 'nl', 'pt', 'pl', 'ar', 'ru', 'zh', 'ko', 'th'].includes((lang || '').split('-')[0].toLowerCase()) ? (lang || '').split('-')[0].toUpperCase() : 'TR',
             Rnd: rnd,
             Hash: hash,
-            CardHolderName: cardHolder || 'HW RENTAL',
+            CardHolderName: cardHolder || 'HW DRIVE',
             Pan: pan ? pan.replace(/\s+/g, '') : '',
             Cvv2: cv2 || '',
             Expiry: expiry

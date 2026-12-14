@@ -46,9 +46,9 @@ const getTexts = (lang) => {
 
     const texts = {
         tr: {
-            contactSubject: 'Mesajınız Alındı - HW Rental',
+            contactSubject: 'Mesajınız Alındı - HW Drive',
             contactBody: 'Mesajınız bize ulaştı. Ekibimiz iletişim formunuzu inceleyip en kısa sürede size dönüş yapacaktır.',
-            franchiseSubject: 'Bayilik Başvurunuz Alındı - HW Rental',
+            franchiseSubject: 'Bayilik Başvurunuz Alındı - HW Drive',
             franchiseBody: 'Bayilik başvurunuz bize ulaştı. Başvurunuz ilgili departmanımız tarafından değerlendirilecek ve en kısa sürede sizinle iletişime geçilecektir.',
             reservationSubject: (no) => `Rezervasyon Onayı - ${no}`,
             greeting: (name) => `Sayın ${name},`,
@@ -62,13 +62,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Toplam Fiyat:',
                 paymentAmount: 'Ödenecek Tutar:',
                 footer: 'Bizi tercih ettiğiniz için teşekkür ederiz.',
-                team: 'HW Rental Ekibi'
+                team: 'HW Drive Ekibi'
             }
         },
         de: {
-            contactSubject: 'Nachricht Erhalten - HW Rental',
+            contactSubject: 'Nachricht Erhalten - HW Drive',
             contactBody: 'Wir haben Ihre Nachricht erhalten. Unser Team wird Ihr Kontaktformular prüfen und sich so schnell wie möglich bei Ihnen melden.',
-            franchiseSubject: 'Franchise-Antrag Erhalten - HW Rental',
+            franchiseSubject: 'Franchise-Antrag Erhalten - HW Drive',
             franchiseBody: 'Wir haben Ihren Franchise-Antrag erhalten. Ihr Antrag wird von unserer Abteilung geprüft und wir werden uns so schnell wie möglich bei Ihnen melden.',
             reservationSubject: (no) => `Buchungsbestätigung - ${no}`,
             greeting: (name) => `Sehr geehrte(r) ${name},`,
@@ -82,13 +82,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Gesamtpreis:',
                 paymentAmount: 'Zu zahlender Betrag:',
                 footer: 'Vielen Dank, dass Sie sich für uns entschieden haben.',
-                team: 'HW Rental Team'
+                team: 'HW Drive Team'
             }
         },
         en: {
-            contactSubject: 'Message Received - HW Rental',
+            contactSubject: 'Message Received - HW Drive',
             contactBody: 'We have received your message. Our team will review your contact form and get back to you as soon as possible.',
-            franchiseSubject: 'Franchise Application Received - HW Rental',
+            franchiseSubject: 'Franchise Application Received - HW Drive',
             franchiseBody: 'We have received your franchise application. Your application will be reviewed by our department and we will contact you as soon as possible.',
             reservationSubject: (no) => `Reservation Confirmation - ${no}`,
             greeting: (name) => `Dear ${name},`,
@@ -102,13 +102,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Total Price:',
                 paymentAmount: 'Amount to Pay:',
                 footer: 'Thank you for choosing us.',
-                team: 'HW Rental Team'
+                team: 'HW Drive Team'
             }
         },
         es: {
-            contactSubject: 'Mensaje Recibido - HW Rental',
+            contactSubject: 'Mensaje Recibido - HW Drive',
             contactBody: 'Hemos recibido su mensaje. Nuestro equipo revisará su formulario de contacto y se pondrá en contacto con usted lo antes posible.',
-            franchiseSubject: 'Solicitud de Franquicia Recibida - HW Rental',
+            franchiseSubject: 'Solicitud de Franquicia Recibida - HW Drive',
             franchiseBody: 'Hemos recibido su solicitud de franquicia. Su solicitud será evaluada por nuestro departamento y nos pondremos en contacto con usted lo antes posible.',
             reservationSubject: (no) => `Confirmación de Reserva - ${no}`,
             greeting: (name) => `Estimado/a ${name},`,
@@ -122,13 +122,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Precio Total:',
                 paymentAmount: 'Importe a Pagar:',
                 footer: 'Gracias por elegirnos.',
-                team: 'Equipo de HW Rental'
+                team: 'Equipo de HW Drive'
             }
         },
         fr: {
-            contactSubject: 'Message Reçu - HW Rental',
+            contactSubject: 'Message Reçu - HW Drive',
             contactBody: 'Nous avons bien reçu votre message. Notre équipe examinera votre formulaire de contact et vous répondra dans les plus brefs délais.',
-            franchiseSubject: 'Demande de Franchise Reçue - HW Rental',
+            franchiseSubject: 'Demande de Franchise Reçue - HW Drive',
             franchiseBody: 'Nous avons bien reçu votre demande de franchise. Votre candidature sera examinée par notre service et nous vous contacterons dans les plus brefs délais.',
             reservationSubject: (no) => `Confirmation de Réservation - ${no}`,
             greeting: (name) => `Cher/Chère ${name},`,
@@ -142,13 +142,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Prix Total :',
                 paymentAmount: 'Montant à Payer :',
                 footer: 'Merci de nous avoir choisis.',
-                team: 'L’équipe HW Rental'
+                team: 'L’équipe HW Drive'
             }
         },
         it: {
-            contactSubject: 'Messaggio Ricevuto - HW Rental',
+            contactSubject: 'Messaggio Ricevuto - HW Drive',
             contactBody: 'Abbiamo ricevuto il tuo messaggio. Il nostro team esaminerà il modulo di contatto e ti risponderà il prima possibile.',
-            franchiseSubject: 'Richiesta di Affiliazione Ricevuta - HW Rental',
+            franchiseSubject: 'Richiesta di Affiliazione Ricevuta - HW Drive',
             franchiseBody: 'Abbiamo ricevuto la tua richiesta di affiliazione. La tua candidatura sarà valutata dal nostro reparto e ti contatteremo il prima possibile.',
             reservationSubject: (no) => `Conferma di Prenotazione - ${no}`,
             greeting: (name) => `Gentile ${name},`,
@@ -162,13 +162,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Prezzo Totale:',
                 paymentAmount: 'Importo da Pagare:',
                 footer: 'Grazie per averci scelto.',
-                team: 'Il Team di HW Rental'
+                team: 'Il Team di HW Drive'
             }
         },
         nl: {
-            contactSubject: 'Bericht Ontvangen - HW Rental',
+            contactSubject: 'Bericht Ontvangen - HW Drive',
             contactBody: 'Wij hebben uw bericht ontvangen. Ons team zal uw contactformulier bekijken en zo snel mogelijk contact met u opnemen.',
-            franchiseSubject: 'Franchiseaanvraag Ontvangen - HW Rental',
+            franchiseSubject: 'Franchiseaanvraag Ontvangen - HW Drive',
             franchiseBody: 'Wij hebben uw franchiseaanvraag ontvangen. Uw aanvraag wordt door onze afdeling beoordeeld en wij nemen zo snel mogelijk contact met u op.',
             reservationSubject: (no) => `Reserveringsbevestiging - ${no}`,
             greeting: (name) => `Beste ${name},`,
@@ -182,13 +182,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Totaalprijs:',
                 paymentAmount: 'Te Betalen Bedrag:',
                 footer: 'Bedankt dat u voor ons heeft gekozen.',
-                team: 'HW Rental Team'
+                team: 'HW Drive Team'
             }
         },
         pt: {
-            contactSubject: 'Mensagem Recebida - HW Rental',
+            contactSubject: 'Mensagem Recebida - HW Drive',
             contactBody: 'Recebemos a sua mensagem. A nossa equipa irá analisar o seu formulário de contacto e entrará em contacto consigo o mais brevemente possível.',
-            franchiseSubject: 'Candidatura de Franchising Recebida - HW Rental',
+            franchiseSubject: 'Candidatura de Franchising Recebida - HW Drive',
             franchiseBody: 'Recebemos a sua candidatura de franchising. A sua candidatura será analisada pelo nosso departamento e entraremos em contacto consigo o mais brevemente possível.',
             reservationSubject: (no) => `Confirmação de Reserva - ${no}`,
             greeting: (name) => `Caro(a) ${name},`,
@@ -202,13 +202,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Preço Total:',
                 paymentAmount: 'Valor a Pagar:',
                 footer: 'Obrigado por nos escolher.',
-                team: 'Equipa HW Rental'
+                team: 'Equipa HW Drive'
             }
         },
         pl: {
-            contactSubject: 'Wiadomość Otrzymana - HW Rental',
+            contactSubject: 'Wiadomość Otrzymana - HW Drive',
             contactBody: 'Otrzymaliśmy Twoją wiadomość. Nasz zespół zapozna się z formularzem kontaktowym i skontaktuje się z Tobą najszybciej jak to możliwe.',
-            franchiseSubject: 'Wniosek Franczyzowy Otrzymany - HW Rental',
+            franchiseSubject: 'Wniosek Franczyzowy Otrzymany - HW Drive',
             franchiseBody: 'Otrzymaliśmy Twój wniosek franczyzowy. Zostanie on rozpatrzony przez nasz dział, a my skontaktujemy się z Tobą najszybciej jak to możliwe.',
             reservationSubject: (no) => `Potwierdzenie Rezerwacji - ${no}`,
             greeting: (name) => `Szanowny/a ${name},`,
@@ -222,13 +222,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Cena Całkowita:',
                 paymentAmount: 'Kwota do Zapłaty:',
                 footer: 'Dziękujemy za wybranie naszych usług.',
-                team: 'Zespół HW Rental'
+                team: 'Zespół HW Drive'
             }
         },
         ar: {
-            contactSubject: 'تم استلام رسالتك - HW Rental',
+            contactSubject: 'تم استلام رسالتك - HW Drive',
             contactBody: 'لقد تلقينا رسالتك. سيقوم فريقنا بمراجعة نموذج الاتصال الخاص بك والرد عليك في أقرب وقت ممكن.',
-            franchiseSubject: 'تم استلام طلب الامتياز التجاري - HW Rental',
+            franchiseSubject: 'تم استلام طلب الامتياز التجاري - HW Drive',
             franchiseBody: 'لقد تلقينا طلب الامتياز التجاري الخاص بك. سيتم مراجعة طلبك من قبل القسم المختص وسنتواصل معك في أقرب وقت ممكن.',
             reservationSubject: (no) => `تأكيد الحجز - ${no}`,
             greeting: (name) => `عزيزي/عزيزتي ${name}،`,
@@ -242,13 +242,13 @@ const getTexts = (lang) => {
                 totalPrice: 'السعر الإجمالي:',
                 paymentAmount: 'المبلغ المطلوب دفعه:',
                 footer: 'شكراً لاختياركم لنا.',
-                team: 'فريق HW Rental'
+                team: 'فريق HW Drive'
             }
         },
         ru: {
-            contactSubject: 'Сообщение получено - HW Rental',
+            contactSubject: 'Сообщение получено - HW Drive',
             contactBody: 'Мы получили ваше сообщение. Наша команда рассмотрит вашу заявку и свяжется с вами в ближайшее время.',
-            franchiseSubject: 'Заявка на франшизу получена - HW Rental',
+            franchiseSubject: 'Заявка на франшизу получена - HW Drive',
             franchiseBody: 'Мы получили вашу заявку на франшизу. Она будет рассмотрена нашим отделом, и мы свяжемся с вами в ближайшее время.',
             reservationSubject: (no) => `Подтверждение бронирования - ${no}`,
             greeting: (name) => `Уважаемый(ая) ${name},`,
@@ -262,13 +262,13 @@ const getTexts = (lang) => {
                 totalPrice: 'Общая стоимость:',
                 paymentAmount: 'Сумма к оплате:',
                 footer: 'Спасибо, что выбрали нас.',
-                team: 'Команда HW Rental'
+                team: 'Команда HW Drive'
             }
         },
         zh: {
-            contactSubject: '已收到您的留言 - HW Rental',
+            contactSubject: '已收到您的留言 - HW Drive',
             contactBody: '我们已收到您的留言。我们的团队将审阅您的联系表单，并尽快与您联系。',
-            franchiseSubject: '已收到您的加盟申请 - HW Rental',
+            franchiseSubject: '已收到您的加盟申请 - HW Drive',
             franchiseBody: '我们已收到您的加盟申请。相关部门将对您的申请进行审核，并尽快与您联系。',
             reservationSubject: (no) => `预订确认 - ${no}`,
             greeting: (name) => `尊敬的 ${name}，`,
@@ -282,13 +282,13 @@ const getTexts = (lang) => {
                 totalPrice: '总价：',
                 paymentAmount: '应付金额：',
                 footer: '感谢您选择我们。',
-                team: 'HW Rental 团队'
+                team: 'HW Drive 团队'
             }
         },
         ko: {
-            contactSubject: '메시지가 접수되었습니다 - HW Rental',
+            contactSubject: '메시지가 접수되었습니다 - HW Drive',
             contactBody: '고객님의 메시지가 접수되었습니다. 담당 팀에서 문의 내용을 검토한 후 최대한 빨리 답변드리겠습니다.',
-            franchiseSubject: '가맹 신청이 접수되었습니다 - HW Rental',
+            franchiseSubject: '가맹 신청이 접수되었습니다 - HW Drive',
             franchiseBody: '고객님의 가맹 신청이 접수되었습니다. 담당 부서에서 검토 후 최대한 빨리 연락드리겠습니다.',
             reservationSubject: (no) => `예약 확인 - ${no}`,
             greeting: (name) => `${name} 고객님께,`,
@@ -302,13 +302,13 @@ const getTexts = (lang) => {
                 totalPrice: '총 요금:',
                 paymentAmount: '결제 금액:',
                 footer: '저희를 이용해 주셔서 감사합니다.',
-                team: 'HW Rental 팀'
+                team: 'HW Drive 팀'
             }
         },
         th: {
-            contactSubject: 'ได้รับข้อความของคุณแล้ว - HW Rental',
+            contactSubject: 'ได้รับข้อความของคุณแล้ว - HW Drive',
             contactBody: 'เราได้รับข้อความของคุณแล้ว ทีมงานของเราจะตรวจสอบแบบฟอร์มติดต่อของคุณและติดต่อกลับโดยเร็วที่สุด',
-            franchiseSubject: 'ได้รับใบสมัครแฟรนไชส์แล้ว - HW Rental',
+            franchiseSubject: 'ได้รับใบสมัครแฟรนไชส์แล้ว - HW Drive',
             franchiseBody: 'เราได้รับใบสมัครแฟรนไชส์ของคุณแล้ว ใบสมัครของคุณจะได้รับการพิจารณาโดยแผนกที่เกี่ยวข้องและเราจะติดต่อกลับโดยเร็วที่สุด',
             reservationSubject: (no) => `ยืนยันการจอง - ${no}`,
             greeting: (name) => `เรียน คุณ ${name},`,
@@ -322,7 +322,7 @@ const getTexts = (lang) => {
                 totalPrice: 'ราคารวม:',
                 paymentAmount: 'ยอดที่ต้องชำระ:',
                 footer: 'ขอบคุณที่เลือกใช้บริการของเรา',
-                team: 'ทีมงาน HW Rental'
+                team: 'ทีมงาน HW Drive'
             }
         }
     };
@@ -352,7 +352,7 @@ const getAutoReplyContent = (language, type, name) => {
         html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
                 <div style="text-align: center; margin-bottom: 20px;">
-                    <h2 style="color: #EF4444; margin: 0;">HW Rental</h2>
+                    <h2 style="color: #EF4444; margin: 0;">HW Drive</h2>
                 </div>
                 <p style="font-size: 16px; color: #333;">${title}</p>
                 <p style="font-size: 16px; color: #555; line-height: 1.6;">${body}</p>
@@ -371,7 +371,7 @@ const sendAutoReply = async (email, language, type, name) => {
 
     try {
         await transporter.sendMail({
-            from: process.env.SMTP_FROM || '"HW Rental" <noreply@hwrental.com>',
+            from: process.env.SMTP_FROM || '"HW Drive" <noreply@hwrental.com>',
             to: email,
             subject: content.subject,
             html: content.html
@@ -401,7 +401,7 @@ const sendContactEmail = async (data) => {
     const safeMessage = escapeHtml(message).replace(/\n/g, '<br>');
 
     const mailOptions = {
-        from: process.env.SMTP_FROM || '"HW Rental Contact" <noreply@hwrental.com>',
+        from: process.env.SMTP_FROM || '"HW Drive Contact" <noreply@hwrental.com>',
         to: process.env.SMTP_TO || 'admin@hwrental.com',
         replyTo: email,
         subject: `[Contact Form] ${subject} - ${name}`,
@@ -413,7 +413,7 @@ const sendContactEmail = async (data) => {
       <h3>Message:</h3>
       <p>${safeMessage}</p>
       <hr />
-      <p><small>This message was sent from the HW Rental website contact form.</small></p>
+      <p><small>This message was sent from the HW Drive website contact form.</small></p>
     `,
     };
 
@@ -450,7 +450,7 @@ const sendFranchiseEmail = async (data) => {
     const safeFleet = escapeHtml(fleetSize);
 
     const mailOptions = {
-        from: process.env.SMTP_FROM || '"HW Rental Franchise" <noreply@hwrental.com>',
+        from: process.env.SMTP_FROM || '"HW Drive Franchise" <noreply@hwrental.com>',
         to: process.env.SMTP_TO || 'admin@hwrental.com',
         replyTo: email,
         subject: `[Franchise Application] ${companyName} - ${fullName}`,
@@ -462,7 +462,7 @@ const sendFranchiseEmail = async (data) => {
       <p><strong>Location:</strong> ${safeLocation}</p>
       <p><strong>Fleet Size:</strong> ${safeFleet}</p>
       <hr />
-      <p><small>This message was sent from the HW Rental website franchise form.</small></p>
+      <p><small>This message was sent from the HW Drive website franchise form.</small></p>
     `,
     };
 
@@ -491,7 +491,7 @@ const sendReservationEmail = async (data) => {
         language, paymentAmount, pickupTime, dropoffTime
     } = data;
 
-    const rezNo = reservationId || reservationNumber || 'HW RENTAL-REZ';
+    const rezNo = reservationId || reservationNumber || 'HW DRIVE-REZ';
 
     if (!transporter) {
         console.log(`📨 [MOCK MAIL] Reservation ${rezNo}`);
@@ -533,7 +533,7 @@ const sendReservationEmail = async (data) => {
     const htmlContent = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
             <div style="text-align: center; margin-bottom: 20px;">
-                <h2 style="color: #EF4444; margin: 0;">HW Rental</h2>
+                <h2 style="color: #EF4444; margin: 0;">HW Drive</h2>
             </div>
             
             <p style="font-size: 16px; color: #333;">${title}</p>
@@ -592,7 +592,7 @@ const sendReservationEmail = async (data) => {
         // Send to User
         if (user && user.email) {
             await transporter.sendMail({
-                from: process.env.SMTP_FROM || '"HW Rental" <contact@hwrental.com>',
+                from: process.env.SMTP_FROM || '"HW Drive" <contact@hwrental.com>',
                 to: user.email,
                 subject: subject,
                 html: htmlContent
@@ -603,7 +603,7 @@ const sendReservationEmail = async (data) => {
         // Send to Admin
         const adminEmail = process.env.SMTP_TO || 'contact@hwrental.com';
         await transporter.sendMail({
-            from: process.env.SMTP_FROM || '"HW Rental System" <contact@hwrental.com>',
+            from: process.env.SMTP_FROM || '"HW Drive System" <contact@hwrental.com>',
             to: adminEmail,
             subject: `[New Reservation] ${rezNo} - ${user?.firstName || ''} ${user?.lastName || ''}`,
             html: htmlContent

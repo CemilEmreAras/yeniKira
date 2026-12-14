@@ -1,5 +1,5 @@
 /*
- * HW Rental - sayfa görsellerini üreten script.
+ * HW Drive - sayfa görsellerini üreten script.
  * Tüm görseller kodla çizilir (SVG) ve public/images altına webp/jpg olarak yazılır.
  * Çalıştırma:  node scripts/generate-art.cjs
  * Renkleri değiştirmek için aşağıdaki C nesnesini düzenleyin.

@@ -769,7 +769,7 @@
   "seo": {
     "home": {
       "title": "Location de voiture à l'aéroport - Meilleures offres et tarifs",
-      "description": "Louez une voiture avec HW Move dans les aéroports et centres-villes de toute la Turquie : Istanbul, Antalya, Izmir, Dalaman et plus. Prix justes, assistance 24h/24. Réservez en ligne.",
+      "description": "Louez une voiture avec HW Move dans les aéroports et centres-villes du monde entier. Comparez, voyez les prix en direct et réservez en ligne en quelques minutes.",
       "keywords": "location de voiture, location de voiture aéroport, location voiture aéroport istanbul, location voiture aéroport antalya, location voiture pas cher, location voiture aéroport miami, louer une voiture à l'aéroport, hw move mobility"
     },
     "about": {
@@ -779,7 +779,7 @@
     },
     "locations": {
       "title": "Agences de location de voitures aux aéroports - Trouvez votre point de prise en charge mondial",
-      "description": "Tous les points de retrait HW Move en Turquie : Istanbul, Sabiha Gökçen, Antalya, Izmir, Dalaman et centres-villes. Comparez la location en aéroport et réservez en ligne.",
+      "description": "Trouvez les points de retrait HW Move dans les aéroports et centres-villes du monde entier. Comparez la location en aéroport et réservez en ligne.",
       "keywords": "agences location voiture aéroport, location voiture aéroport istanbul, location voiture aéroport londres, location voiture aéroport dubaï, points de prise en charge aéroport"
     },
     "cars": {
@@ -1155,7 +1155,7 @@
     "stat1": "Assistance en direct",
     "stat2": "Frais cachés",
     "stat3": "Annulation gratuite (heures)",
-    "heroSubtitle": "Retrait à l'aéroport et en ville partout en Turquie. Comparez, réservez en quelques minutes, partez.",
+    "heroSubtitle": "Retrait à l'aéroport et en ville partout dans le monde. Comparez, réservez en quelques minutes, partez.",
     "heroLine1": "Roulez dans la nuit.",
     "heroLine2": "La route est à vous.",
     "wherePlaceholder": "D'où partez-vous ?",

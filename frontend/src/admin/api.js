@@ -93,5 +93,34 @@ export const adminApi = {
   createCoupon: (coupon) => adminRequest('/admin/coupons', { method: 'POST', body: coupon }),
   toggleCoupon: (code, isActive) =>
     adminRequest(`/admin/coupons/${encodeURIComponent(code)}/toggle`, { method: 'PUT', body: { isActive } }),
-  deleteCoupon: (code) => adminRequest(`/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' })
+  deleteCoupon: (code) => adminRequest(`/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  rentalTerms: () => adminRequest('/admin/rental-terms', { query: { _t: Date.now() } }),
+  deleteRentalTerms: (key) => adminRequest(`/admin/rental-terms/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+  uploadRentalTerms
+}
+
+/** Upload one PDF for a country; the file is sent as is (not JSON). */
+export async function uploadRentalTerms({ key, country, file }) {
+  let res
+  try {
+    res = await fetch(urlFor(`/admin/rental-terms/${encodeURIComponent(key)}`), {
+      method: 'PUT',
+      headers: {
+        'x-admin-key': getStoredKey(),
+        'Content-Type': 'application/pdf',
+        'x-country-name': encodeURIComponent(country),
+        'x-file-name': encodeURIComponent(file.name || 'kiralama-kosullari.pdf')
+      },
+      body: file
+    })
+  } catch {
+    throw new AdminApiError('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.', 0)
+  }
+  let data = null
+  try { data = await res.json() } catch { data = null }
+  if (!res.ok) {
+    const message = res.status === 413 ? 'Dosya çok büyük (en fazla 4 MB).' : (data?.error || `Yükleme başarısız oldu (${res.status})`)
+    throw new AdminApiError(message, res.status, data)
+  }
+  return data
 }

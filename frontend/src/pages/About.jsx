@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LANGS } from '../seo/langs'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence, useInView, useScroll, useSpring, useTransform } from 'framer-motion'
 import SEO from '../components/SEO'
@@ -210,7 +211,7 @@ function About() {
     { to: 40, suffix: '+', fill: 0.4, label: t('about.statCountries', 'Countries Covered'), detail: t('about.statCountriesDetail', 'Global Network') },
     { to: 500, suffix: '+', fill: 0.72, label: t('about.statHubs', 'Airport & City Hubs'), detail: t('about.statHubsDetail', 'Express Terminals') },
     { to: 99, suffix: '.4%', fill: 0.994, label: t('about.statReliability', 'Trip Reliability Rate'), detail: t('about.statReliabilityDetail', 'Verified Quality') },
-    { to: 24, suffix: '/7', fill: 1, label: t('about.statCare', 'VIP Concierge Care'), detail: t('about.statCareDetail', '8 Languages') },
+    { to: 24, suffix: '/7', fill: 1, label: t('about.statCare', 'VIP Concierge Care'), detail: t('about.statCareDetail', { n: LANGS.length, defaultValue: '{{n}} Languages' }) },
   ]
 
   const pillars = [1, 2, 3].map((n) => ({ title: t(`about.pillar${n}Title`), desc: t(`about.pillar${n}Desc`) }))

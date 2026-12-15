@@ -348,4 +348,88 @@ router.delete('/coupons/:code', authMiddleware, async (req, res) => {
     }
 });
 
+// ---- Kiralama koşulları (ülke başına PDF) ----
+const { fetchLocations } = require('../services/carService');
+const { listTerms, saveTerms, deleteTerms, StoreUnavailableError } = require('../services/rentalTermsStore');
+const { countryKey, locationCountry } = require('../utils/countryKey');
+
+const MAX_PDF_BYTES = 4 * 1024 * 1024; // the live server accepts request bodies up to ~4.5 MB
+
+// Countries from the rental system with their document (or null), plus documents of countries
+// that are no longer in the system.
+router.get('/rental-terms', authMiddleware, async (req, res) => {
+    let countries = new Map();
+    let locationsError = null;
+    try {
+        const locations = await fetchLocations();
+        (Array.isArray(locations) ? locations : []).forEach((loc) => {
+            const name = locationCountry(loc);
+            const key = countryKey(name);
+            if (!key) return;
+            const entry = countries.get(key) || { key, country: name, locationCount: 0 };
+            entry.locationCount += 1;
+            countries.set(key, entry);
+        });
+    } catch (e) {
+        locationsError = 'Kiralama sisteminden lokasyonlar alınamadı.';
+        console.error('Kiralama koşulları: lokasyon hatası', e.message);
+    }
+    try {
+        const docs = await listTerms();
+        const byKey = new Map(docs.map((d) => [d.key, d]));
+        const list = [...countries.values()]
+            .map((c) => ({ ...c, document: byKey.get(c.key) || null }))
+            .sort((a, b) => a.country.localeCompare(b.country, 'tr'));
+        const orphans = docs.filter((d) => !countries.has(d.key));
+        await connectDB();
+        res.json({
+            countries: list,
+            orphans,
+            storage: isDBConnected() ? 'database' : (process.env.VERCEL ? 'unavailable' : 'local'),
+            locationsError
+        });
+    } catch (e) {
+        console.error('Kiralama koşulları listesi hatası:', e.message);
+        res.status(500).json({ error: 'Kiralama koşulları alınamadı.' });
+    }
+});
+
+router.put('/rental-terms/:key', authMiddleware,
+    express.raw({ type: 'application/pdf', limit: MAX_PDF_BYTES }),
+    async (req, res) => {
+        try {
+            const key = countryKey(req.params.key);
+            const country = String(req.headers['x-country-name'] ? decodeURIComponent(req.headers['x-country-name']) : '').trim().slice(0, 80);
+            const fileName = String(req.headers['x-file-name'] ? decodeURIComponent(req.headers['x-file-name']) : 'kiralama-kosullari.pdf').trim().slice(0, 120);
+            const data = req.body;
+            if (!key || !country || countryKey(country) !== key) {
+                return res.status(400).json({ error: 'Geçersiz ülke.' });
+            }
+            if (!Buffer.isBuffer(data) || data.length < 5) {
+                return res.status(400).json({ error: 'PDF dosyası gönderilmedi.' });
+            }
+            if (data.subarray(0, 5).toString('latin1') !== '%PDF-') {
+                return res.status(400).json({ error: 'Dosya PDF değil.' });
+            }
+            const saved = await saveTerms({ key, country, fileName, data });
+            res.json({ success: true, document: saved });
+        } catch (e) {
+            if (e instanceof StoreUnavailableError) return res.status(503).json({ error: e.message });
+            console.error('Kiralama koşulları yükleme hatası:', e.message);
+            res.status(500).json({ error: 'PDF kaydedilemedi.' });
+        }
+    });
+
+router.delete('/rental-terms/:key', authMiddleware, async (req, res) => {
+    try {
+        const removed = await deleteTerms(countryKey(req.params.key));
+        if (!removed) return res.status(404).json({ error: 'Bu ülke için PDF yok.' });
+        res.json({ success: true });
+    } catch (e) {
+        if (e instanceof StoreUnavailableError) return res.status(503).json({ error: e.message });
+        console.error('Kiralama koşulları silme hatası:', e.message);
+        res.status(500).json({ error: 'PDF silinemedi.' });
+    }
+});
+
 module.exports = router;

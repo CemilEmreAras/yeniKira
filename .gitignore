@@ -16,3 +16,4 @@ Thumbs.db
 
 # Yerel veri dosyalari (testler ve yerel calisma yazar, depoya girmez)
 backend/data/*.json
+backend/data/rental-terms/

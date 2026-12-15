@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LANGS } from '../seo/langs'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import SEO from '../components/SEO'
@@ -242,7 +243,7 @@ function Contact() {
   const signals = [
     { v: t('contact.stat1Value', '< 15 Min'), l: t('contact.statAvgResponse', 'Avg. Response Time') },
     { v: t('contact.stat2Value', '40+ Hubs'), l: t('contact.statCurbside', 'Curbside Terminals') },
-    { v: t('contact.stat3Value', '8 Languages'), l: t('contact.statNativeConcierge', 'Native Concierge') },
+    { v: t('contact.stat3Value', { n: LANGS.length, defaultValue: '{{n}} Languages' }), l: t('contact.statNativeConcierge', 'Native Concierge') },
     { v: t('contact.stat4Value', '100% Care'), l: t('contact.statTailTracked', 'Tail-Number Tracked') },
   ]
 

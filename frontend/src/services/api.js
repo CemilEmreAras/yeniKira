@@ -11,6 +11,16 @@ const isDev = false;
 // console.log('🔗 Is Production:', import.meta.env.PROD);
 
 // Lokasyonları getir
+// Countries that have a rental conditions PDF: [{ key, country, updatedAt }]
+export const getRentalTermsList = async () => {
+  const res = await fetch(`${API_BASE_URL}/rental-terms`)
+  if (!res.ok) return []
+  const data = await res.json()
+  return Array.isArray(data) ? data : []
+}
+
+export const rentalTermsUrl = (key) => `${API_BASE_URL}/rental-terms/${encodeURIComponent(key)}.pdf`
+
 export const getLocations = async () => {
   try {
     const url = `${API_BASE_URL}/cars/meta/locations`;

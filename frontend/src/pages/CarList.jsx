@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { getCars, getLocations } from '../services/api'
+import { getCars, getLocations, getRentalTermsList, rentalTermsUrl } from '../services/api'
+import { countryKey, locationCountry } from '../utils/countryKey'
 import { Icon, Price, Badge, Button, Segmented, CheckDot, Skeleton, ToneStage, toneFor, TripBand, AppBar, Sheet, pressable } from '../components/booking/kit'
 import { useCurrency } from '../context/CurrencyContext'
 import SEO from '../components/SEO'
@@ -19,6 +20,7 @@ function CarList() {
   const [loadError, setLoadError] = useState(false)
   const [retryKey, setRetryKey] = useState(0)
   const [locations, setLocations] = useState([])
+  const [termsKeys, setTermsKeys] = useState(() => new Set())
 
 
   const [filters, setFilters] = useState({
@@ -132,6 +134,7 @@ function CarList() {
       }
     }
     loadLocations()
+    getRentalTermsList().then((list) => setTermsKeys(new Set(list.map((d) => d.key)))).catch(() => {})
   }, [])
 
   // Filtreleri uygula
@@ -274,117 +277,15 @@ function CarList() {
     })
   }
 
-  // Map pickup location to rental conditions document URL
+  // Rental conditions PDF for the country of the pickup (or drop-off) location; documents are
+  // uploaded per country in the admin panel.
   const getRentalConditionsUrl = () => {
-    const nameCombined = `${pickupLocationName || ''} ${dropoffLocationName || ''}`.toLowerCase()
-
-    const configs = [
-      {
-        keywords: ['new zealand', 'auckland'],
-        file: 'auckland-new-zealand-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['bahamas', 'nassau'],
-        file: 'bahamas-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['baku', 'azerbaijan', 'gyd'],
-        file: 'baku-azerbaijan-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['barbados', 'bridgetown'],
-        file: 'barbados-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['bulgaria', 'bulgaristan', 'sofia', 'varna'],
-        file: 'bulgaria-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['fiji', 'nadi', 'suva', 'nan'],
-        file: 'fiji-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['jordan', 'amman', 'queen alia', 'amm'],
-        file: 'jordan-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['kenya', 'nairobi', 'mombasa'],
-        file: 'kenya-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['malaysia', 'malezya', 'kuala lumpur', 'kul', 'penang', 'pen'],
-        file: 'malaysia-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['mauritius'],
-        file: 'mauritius-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['mexico', 'meksika', 'cancun', 'cun', 'mexico city'],
-        file: 'mexico-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['miami', 'mia', 'orlando', 'mco', 'usa'],
-        file: 'miami-usa-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['oman', 'muscat', 'salalah'],
-        file: 'oman-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['morocco', 'fas', 'agadir', 'marrakesh', 'marrakech', 'casablanca', 'rabat'],
-        file: 'morocco-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: [
-          'sint maarten',
-          'sint martin',
-          'st maarten',
-          'st. maarten',
-          'st martin',
-          'philipsburg',
-          'princess juliana',
-          'sxm'
-        ],
-        file: 'sint-maarten-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['sri lanka', 'colombo'],
-        file: 'sri-lanka-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['sydney', 'syd', 'australia'],
-        file: 'sydney-australia-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['trinidad', 'tobago', 'port of spain'],
-        file: 'trinidad-and-tobago-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['tirana', 'albania'],
-        file: 'tirana-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['turkey', 'türkiye', 'istanbul', 'ankara', 'izmir', 'antalya', 'bodrum', 'dalaman', 'montenegro', 'karadağ', 'podgorica', 'tivat', 'budva'],
-        file: 'turkey-montenegro-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['zambia', 'lusaka', 'livingstone', 'ndola', 'solwezi', 'kenneth kaunda', 'lun'],
-        file: 'zambia-vehicle-rental-terms-conditions.pdf'
-      },
-      {
-        keywords: ['zanzibar', 'tanzania'],
-        file: 'zanzibar-tanzania-vehicle-rental-terms-conditions.pdf'
-      }
-    ]
-
-    for (const cfg of configs) {
-      const match = cfg.keywords.some((kw) => nameCombined.includes(kw))
-      if (match) {
-        return `/docs/rental-conditions/${cfg.file}`
-      }
+    const ids = [searchParams.get('pickupId'), searchParams.get('dropoffId')]
+    for (const id of ids) {
+      const loc = id && locations.find((l) => String(l.location_id || l.Location_ID) === String(id))
+      const key = countryKey(locationCountry(loc))
+      if (key && termsKeys.has(key)) return rentalTermsUrl(key)
     }
-
     return null
   }
 

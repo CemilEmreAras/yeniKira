@@ -10,6 +10,7 @@ const Overview = lazy(() => import('./pages/Overview'))
 const Reservations = lazy(() => import('./pages/Reservations'))
 const Finance = lazy(() => import('./pages/Finance'))
 const Coupons = lazy(() => import('./pages/Coupons'))
+const RentalTerms = lazy(() => import('./pages/RentalTerms'))
 const System = lazy(() => import('./pages/System'))
 
 const NAV = [
@@ -17,6 +18,7 @@ const NAV = [
   { to: '/admin/reservations', label: 'Rezervasyonlar', short: 'Rezerv.', icon: 'list', badge: 'attention' },
   { to: '/admin/finance', label: 'Finans', short: 'Finans', icon: 'chart' },
   { to: '/admin/coupons', label: 'Kuponlar', short: 'Kupon', icon: 'ticket' },
+  { to: '/admin/rental-terms', label: 'Kiralama Koşulları', short: 'Koşullar', icon: 'file' },
   { to: '/admin/system', label: 'Sistem', short: 'Sistem', icon: 'shield', badge: 'health' }
 ]
 
@@ -25,6 +27,7 @@ const TITLES = {
   '/admin/reservations': 'Rezervasyonlar',
   '/admin/finance': 'Finans',
   '/admin/coupons': 'Kuponlar',
+  '/admin/rental-terms': 'Kiralama Koşulları',
   '/admin/system': 'Sistem durumu'
 }
 
@@ -179,6 +182,7 @@ function Shell() {
               <Route path="reservations" element={<Reservations />} />
               <Route path="finance" element={<Finance />} />
               <Route path="coupons" element={<Coupons />} />
+              <Route path="rental-terms" element={<RentalTerms />} />
               <Route path="system" element={<System />} />
               <Route path="*" element={<Overview />} />
             </Routes>
@@ -188,7 +192,7 @@ function Shell() {
 
       {/* Bottom tabs (mobile) */}
       <nav aria-label="Yönetim" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-1">
+        <div className="mx-auto grid h-16 max-w-lg grid-cols-6 items-center px-1">
           {NAV.map((item) => <NavItem key={item.to} item={item} compact />)}
         </div>
       </nav>

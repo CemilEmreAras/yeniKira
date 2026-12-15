@@ -82,6 +82,7 @@ app.use('/api/payments', require('../routes/payments'));
 app.use('/api/contact', require('../routes/contact'));
 app.use('/api/admin', require('../routes/admin'));
 app.use('/api/coupons', require('../routes/coupons'));
+app.use('/api/rental-terms', require('../routes/rentalTerms'));
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

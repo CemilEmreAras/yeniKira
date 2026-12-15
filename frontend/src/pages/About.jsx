@@ -261,7 +261,7 @@ function About() {
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <Reveal className="flex flex-wrap items-end justify-between gap-4">
               <MonoTag index="01">{t('aboutX.statsTag')}</MonoTag>
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">HW / 2020 — {new Date().getFullYear()}</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">HW / 2025 — {new Date().getFullYear()}</span>
             </Reveal>
             <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[28px] border border-white/10 bg-white/10 lg:grid-cols-4">
               {stats.map((s, i) => (

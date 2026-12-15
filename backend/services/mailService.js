@@ -3,8 +3,8 @@ const nodemailer = require('nodemailer');
 const isProd = process.env.NODE_ENV === 'production';
 
 // Addresses (override with SMTP_FROM / SMTP_TO / SMTP_REPLY_TO in Vercel).
-// Automated mail comes from noreply@, customer replies and team notifications go to info@.
-const FROM_ADDRESS = process.env.SMTP_FROM || '"HW Move" <noreply@hwmove.com>';
+// One address for everything: mail is sent from info@, replies and team notifications go to info@.
+const FROM_ADDRESS = process.env.SMTP_FROM || '"HW Move" <info@hwmove.com>';
 const TEAM_ADDRESS = process.env.SMTP_TO || 'info@hwmove.com';
 const REPLY_TO_ADDRESS = process.env.SMTP_REPLY_TO || 'info@hwmove.com';
 

@@ -453,6 +453,32 @@ function Home() {
     }
   }
 
+  // Desktop: open the location list downwards when there is room below the field, otherwise upwards,
+  // and cap its height to the space on that side. Re-checked while the page scrolls or resizes.
+  const [suggestPlacement, setSuggestPlacement] = useState({ up: false, maxHeight: 320 })
+  useEffect(() => {
+    if (!showPickupSuggestions) return undefined
+    const place = () => {
+      const el = pickupInputRef.current
+      if (!el) return
+      if (window.innerWidth < 1024) { setSuggestPlacement({ up: false, maxHeight: Math.round(window.innerHeight * 0.55) }); return }
+      const rect = el.getBoundingClientRect()
+      const below = window.innerHeight - rect.bottom - 16
+      const above = rect.top - 88 // keep clear of the fixed header
+      const up = below < 260 && above > below
+      const room = up ? above : below
+      setSuggestPlacement({ up, maxHeight: Math.max(160, Math.min(320, Math.round(room))) })
+    }
+    const frame = window.requestAnimationFrame(place)
+    window.addEventListener('scroll', place, { passive: true })
+    window.addEventListener('resize', place)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', place)
+      window.removeEventListener('resize', place)
+    }
+  }, [showPickupSuggestions])
+
   // Mobile: when the list opens, bring the location field near the top so the list below it has room
   useEffect(() => {
     if (!showPickupSuggestions || window.innerWidth >= 1024 || !pickupInputRef.current) return
@@ -699,11 +725,12 @@ function Home() {
                     {showPickupSuggestions && !loading && locations.length > 0 && (
                       <motion.div
                         ref={pickupSuggestionsRef}
-                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                        initial={{ opacity: 0, y: suggestPlacement.up ? -8 : 8, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 8 }}
+                        exit={{ opacity: 0, y: suggestPlacement.up ? -8 : 8 }}
                         transition={{ duration: 0.2 }}
-                        className="absolute left-0 right-0 top-full z-[1000] mt-2 max-h-[min(320px,55vh)] overflow-y-auto overscroll-contain lg:bottom-full lg:top-auto lg:mb-3 lg:mt-0 rounded-2xl border border-white/10 bg-ink-900/95 p-1.5 shadow-2xl backdrop-blur-xl lg:right-auto lg:w-[460px]"
+                        style={{ maxHeight: suggestPlacement.maxHeight }}
+                        className={`absolute left-0 right-0 z-[1000] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-ink-900/95 p-1.5 shadow-2xl backdrop-blur-xl lg:right-auto lg:w-[460px] ${suggestPlacement.up ? 'bottom-full mb-3' : 'top-full mt-2'}`}
                       >
                         {filterLocations(pickupSearch).map((loc) => (
                           <div

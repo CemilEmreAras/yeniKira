@@ -664,9 +664,8 @@ function Home() {
               <WordReveal as="div" text={t('showcase.heroLine1')} delay={0.1} />
               <WordReveal as="div" text={t('showcase.heroLine2')} accent={[0, 1, 2]} delay={0.35} />
             </div>
-            <Reveal delay={0.6} y={20}>
-              <p className="mt-6 max-w-xl text-base text-slate-300 sm:text-lg">{t('showcase.heroSubtitle')}</p>
-            </Reveal>
+            {/* Visible from the first paint (no entrance animation): this is the page's main text for speed metrics */}
+            <p className="mt-6 max-w-xl text-base text-slate-300 sm:text-lg">{t('showcase.heroSubtitle')}</p>
           </motion.div>
 
           {/* ---- Search "ticket" ---- */}

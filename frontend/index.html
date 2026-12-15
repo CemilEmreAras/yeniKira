@@ -2,6 +2,29 @@
 <html lang="en">
 
 <head>
+  <!-- Language redirect before anything is drawn: a visitor who picked a language before (or whose
+       browser is not English) goes straight to that language's ready-made page. Crawlers stay on English. -->
+  <script>
+    (function () {
+      try {
+        var slugs = ['en-us', 'tr', 'de', 'es', 'es-mx', 'fr', 'it', 'nl', 'pt', 'pt-br', 'pl', 'ru', 'ar', 'zh', 'ko', 'th'];
+        var path = location.pathname;
+        var first = (path.split('/')[1] || '').toLowerCase();
+        if (slugs.indexOf(first) >= 0 || first === 'admin') return;
+        var query = new URLSearchParams(location.search);
+        var wanted = query.get('lang');
+        query.delete('lang');
+        if (!wanted) { try { wanted = localStorage.getItem('hwrental_language'); } catch (e) { /* blocked */ } }
+        if (!wanted && !/^en\b/i.test(navigator.language || 'en')) wanted = navigator.language;
+        if (!wanted) return;
+        wanted = wanted.toLowerCase();
+        var slug = slugs.indexOf(wanted) >= 0 ? wanted : (slugs.indexOf(wanted.split('-')[0]) >= 0 ? wanted.split('-')[0] : '');
+        if (!slug) return;
+        var qs = query.toString();
+        location.replace('/' + slug + (path === '/' ? '' : path.replace(/\/+$/, '')) + (qs ? '?' + qs : '') + location.hash);
+      } catch (e) { /* keep the English page */ }
+    })();
+  </script>
   <!-- Google Consent Mode v2 Default States -->
   <script>
     window.dataLayer = window.dataLayer || [];

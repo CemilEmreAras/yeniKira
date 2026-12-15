@@ -21,6 +21,9 @@ if (!template.includes('<!--seo-start-->') || !template.includes('<div id="root"
 }
 // Pages that are not prerendered (search results, checkout, payment) get the empty shell.
 fs.writeFileSync(path.join(dist, 'app.html'), template)
+// Unknown addresses get a real 404 status from Vercel with this page; the app then shows the
+// "wrong turn" page in the visitor's language.
+fs.writeFileSync(path.join(dist, '404.html'), template.replace('<head>', '<head>\n  <meta name="robots" content="noindex" />'))
 
 const fill = (html, helmet) => {
   const head = [helmet.title, helmet.meta, helmet.link, helmet.script].map((h) => h.toString()).join('\n  ')

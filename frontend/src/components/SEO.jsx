@@ -24,7 +24,8 @@ function SEO({
   // Default values
   const defaultTitle = 'HW Move - Car Rental Platform'
   const defaultDescription = 'Rent a car with HW Move. Find the perfect vehicle for your journey with competitive prices and reliable service.'
-  const defaultImage = `${siteUrl}/images/home-hero-desktop-v2.webp`
+  // 1200x630 JPG: shown in link previews (WhatsApp, LinkedIn, X ... do not all show WebP)
+  const defaultImage = `${siteUrl}/images/og-image.jpg`
   
   const hasBrandInTitle = title && /hw ?(rental|move)/i.test(title)
   const seoTitle = title
@@ -53,6 +54,8 @@ function SEO({
       <meta property="og:title" content={seoTitle} />
       <meta property="og:description" content={seoDescription} />
       <meta property="og:image" content={seoImage} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
       <meta property="og:locale" content={{
         en: 'en_GB',
         'en-GB': 'en_GB',

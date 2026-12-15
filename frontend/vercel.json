@@ -1,7 +1,31 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api|_next/static|static|favicon.ico|images|assets|.*\\..*).*)",
+      "source": "/:lang(en-us|tr|de|es|es-mx|fr|it|nl|pt|pt-br|pl|ru|ar|zh|ko|th)?/cars",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/:lang(en-us|tr|de|es|es-mx|fr|it|nl|pt|pt-br|pl|ru|ar|zh|ko|th)?/reservation/:rest*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/:lang(en-us|tr|de|es|es-mx|fr|it|nl|pt|pt-br|pl|ru|ar|zh|ko|th)?/reservation-confirmation/:rest*",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/:lang(en-us|tr|de|es|es-mx|fr|it|nl|pt|pt-br|pl|ru|ar|zh|ko|th)?/payment-success",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/:lang(en-us|tr|de|es|es-mx|fr|it|nl|pt|pt-br|pl|ru|ar|zh|ko|th)?/payment-fail",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/admin/:rest*",
       "destination": "/app.html"
     }
   ],

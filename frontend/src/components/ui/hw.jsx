@@ -173,7 +173,9 @@ export function Parallax({ src, alt = '', className = '', amount = 120, imgClass
 export function CountUp({ to = 100, suffix = '', prefix = '', duration = 1.6, className = '' }) {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true })
-  const [v, setV] = useState(0)
+  // Starts at the final value so the prerendered HTML (and search engines) see the real number;
+  // the count from 0 plays when the number scrolls into view.
+  const [v, setV] = useState(to)
   useEffect(() => {
     if (!inView) return undefined
     let raf

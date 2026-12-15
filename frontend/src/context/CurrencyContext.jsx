@@ -6,8 +6,8 @@ const CurrencyContext = createContext()
 export function CurrencyProvider({ children }) {
     // Varsayılan para birimi EURO, açılışta localStorage'dan okunur
     const [currency, setCurrency] = useState(() => {
-        const savedCurrency = localStorage.getItem('hwrental_currency')
-        return savedCurrency || 'EURO'
+        if (typeof window === 'undefined') return 'EURO' // build-time prerender
+        try { return window.localStorage.getItem('hwrental_currency') || 'EURO' } catch { return 'EURO' }
     })
     
     const [exchangeRate, setExchangeRate] = useState(1)

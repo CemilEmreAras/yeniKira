@@ -1,6 +1,7 @@
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
+import { LANGS, SITE_URL, urlForLang } from '../seo/langs'
 
 function SEO({ 
   title, 
@@ -13,21 +14,19 @@ function SEO({
 }) {
   const { i18n } = useTranslation()
   const location = useLocation()
-  
-  const siteUrl = 'https://www.hwmove.com'
-  const cleanPathname = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '')
-  const searchParams = new URLSearchParams(location.search)
-  const queryLang = searchParams.get('lang')
+
+  // location.pathname is the page without its language prefix (the router basename)
+  const pagePath = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '')
   const lang = i18n.language || 'en'
-  const baseUrl = `${siteUrl}${cleanPathname}`
-  const currentUrl = queryLang ? `${baseUrl}?lang=${encodeURIComponent(queryLang)}` : baseUrl
-  
+  const currentUrl = urlForLang(lang, pagePath)
+  const siteUrl = SITE_URL
+
   // Default values
   const defaultTitle = 'HW Move - Car Rental Platform'
   const defaultDescription = 'Rent a car with HW Move. Find the perfect vehicle for your journey with competitive prices and reliable service.'
   const defaultImage = `${siteUrl}/images/home-hero-desktop-v2.webp`
   
-  const hasBrandInTitle = title && /hw ?rental/i.test(title)
+  const hasBrandInTitle = title && /hw ?(rental|move)/i.test(title)
   const seoTitle = title
     ? (hasBrandInTitle ? title : `${title} | HW Move`)
     : defaultTitle
@@ -86,34 +85,16 @@ function SEO({
       {/* Additional Meta Tags */}
       <meta name="author" content="HW Move" />
       
-      {/* Alternate Languages */}
-      {!noindex && (
-        <>
-          <link rel="alternate" hrefLang="en-gb" href={`${baseUrl}?lang=en`} />
-          <link rel="alternate" hrefLang="en-us" href={`${baseUrl}?lang=en-US`} />
-          <link rel="alternate" hrefLang="de" href={`${baseUrl}?lang=de`} />
-          <link rel="alternate" hrefLang="es" href={`${baseUrl}?lang=es`} />
-          <link rel="alternate" hrefLang="es-mx" href={`${baseUrl}?lang=es-MX`} />
-          <link rel="alternate" hrefLang="fr" href={`${baseUrl}?lang=fr`} />
-          <link rel="alternate" hrefLang="it" href={`${baseUrl}?lang=it`} />
-          <link rel="alternate" hrefLang="nl" href={`${baseUrl}?lang=nl`} />
-          <link rel="alternate" hrefLang="pt" href={`${baseUrl}?lang=pt`} />
-          <link rel="alternate" hrefLang="pt-br" href={`${baseUrl}?lang=pt-BR`} />
-          <link rel="alternate" hrefLang="pl" href={`${baseUrl}?lang=pl`} />
-          <link rel="alternate" hrefLang="tr" href={`${baseUrl}?lang=tr`} />
-          <link rel="alternate" hrefLang="ar" href={`${baseUrl}?lang=ar`} />
-          <link rel="alternate" hrefLang="ru" href={`${baseUrl}?lang=ru`} />
-          <link rel="alternate" hrefLang="zh-cn" href={`${baseUrl}?lang=zh`} />
-          <link rel="alternate" hrefLang="ko" href={`${baseUrl}?lang=ko`} />
-          <link rel="alternate" hrefLang="th" href={`${baseUrl}?lang=th`} />
-          <link rel="alternate" hrefLang="x-default" href={baseUrl} />
-        </>
-      )}
+      {/* Alternate Languages: every language version of this page, English at the root */}
+      {!noindex && LANGS.map((l) => (
+        <link key={l.code} rel="alternate" hrefLang={l.hreflang} href={urlForLang(l.code, pagePath)} />
+      ))}
+      {!noindex && <link rel="alternate" hrefLang="x-default" href={urlForLang('en', pagePath)} />}
 
       {/* Structured Data (JSON-LD) */}
       {schema && (
         <script type="application/ld+json">
-          {JSON.stringify(schema)}
+          {JSON.stringify(schema).replace(/</g, '\\u003c')}
         </script>
       )}
     </Helmet>

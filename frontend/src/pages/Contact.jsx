@@ -38,13 +38,15 @@ const lastWords = (s, n = 1) => {
 
 /* ---------- Live HQ clock ---------- */
 function HqClock({ label }) {
-  const [now, setNow] = useState(() => new Date())
+  // Starts after mount: the prerendered page shows a placeholder instead of the build time
+  const [now, setNow] = useState(null)
   useEffect(() => {
+    const first = setTimeout(() => setNow(new Date()), 0)
     const id = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(id)
+    return () => { clearTimeout(first); clearInterval(id) }
   }, [])
-  let time = ''
-  try {
+  let time = '--:--:--'
+  if (now) try {
     time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now)
   } catch {
     time = now.toLocaleTimeString()

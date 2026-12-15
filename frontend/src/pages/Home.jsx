@@ -69,7 +69,7 @@ CustomTimeInput.displayName = 'CustomTimeInput'
 
 
 function Home() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { language } = useLanguage()
   const navigate = useNavigate()
   const [locations, setLocations] = useState([])
@@ -89,13 +89,13 @@ function Home() {
     return toYmd(dropoff)
   }
 
-  const tomorrowDate = getTomorrowDate()
+  // Dates are filled in on mount (tomorrow, +3 days) so the prerendered page never shows a stale build-day date
   const [searchData, setSearchData] = useState({
     pickupId: '',
     dropoffId: '',
-    pickupDate: tomorrowDate, // Tomorrow
+    pickupDate: '',
     pickupTime: '11:00',
-    dropoffDate: getDropoffDate(tomorrowDate), // Pickup date + 3 days
+    dropoffDate: '',
     dropoffTime: '11:00',
     driverCountry: 'Turkey',
     driverAge: '30-65'
@@ -177,9 +177,8 @@ function Home() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  )
+  // Set on mount (the effect below) so the first render matches the prerendered HTML
+  const [isMobileViewport, setIsMobileViewport] = useState(false)
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined
@@ -611,6 +610,28 @@ function Home() {
         title={t('seo.home.title')}
         description={t('seo.home.description')}
         keywords={t('seo.home.keywords')}
+        schema={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Organization',
+              '@id': 'https://www.hwmove.com/#organization',
+              name: 'HW Move',
+              url: 'https://www.hwmove.com/',
+              logo: 'https://www.hwmove.com/images/logo.svg',
+              email: 'info@hwmove.com',
+              description: t('seo.home.description')
+            },
+            {
+              '@type': 'WebSite',
+              '@id': 'https://www.hwmove.com/#website',
+              name: 'HW Move',
+              url: 'https://www.hwmove.com/',
+              inLanguage: i18n.language,
+              publisher: { '@id': 'https://www.hwmove.com/#organization' }
+            }
+          ]
+        }}
       />
       <div className="flex min-h-screen flex-col overflow-x-hidden bg-ink">
         {/* =============== 01 HERO =============== */}

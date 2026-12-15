@@ -1,5 +1,8 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
+import i18n from './i18n/config'
+import { splitLangPath } from './seo/langs'
+import { LangNavContext } from './context/LangNavContext'
 import { motion } from 'framer-motion'
 import { CurrencyProvider } from './context/CurrencyContext'
 import { LanguageProvider } from './context/LanguageContext'
@@ -99,18 +102,47 @@ function AnimatedAppContent() {
   )
 }
 
-function App() {
+/** Everything below the router: shared by the browser app and the build-time prerender. */
+export function AppTree() {
   return (
-    <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <ThemeProvider>
-        <LanguageProvider>
-          <CurrencyProvider>
-            <ScrollToTop />
-            <AnimatedAppContent />
-          </CurrencyProvider>
-        </LanguageProvider>
-      </ThemeProvider>
-    </Router>
+    <ThemeProvider>
+      <LanguageProvider>
+        <CurrencyProvider>
+          <ScrollToTop />
+          <AnimatedAppContent />
+        </CurrencyProvider>
+      </LanguageProvider>
+    </ThemeProvider>
+  )
+}
+
+const basenameOf = (pathname) => {
+  const { slug } = splitLangPath(pathname)
+  return slug ? `/${slug}` : ''
+}
+
+// The language lives in the URL (/de/about). Each language is its own router basename, so every
+// existing link (<Link to="/about">) stays inside the current language automatically.
+function App() {
+  const [basename, setBasename] = useState(() => basenameOf(window.location.pathname))
+
+  // Back/forward across languages (/de/about -> /about): switch basename and language.
+  useEffect(() => {
+    const onPop = () => {
+      const { lang } = splitLangPath(window.location.pathname)
+      if (i18n.language !== lang.code) i18n.changeLanguage(lang.code)
+      setBasename(basenameOf(window.location.pathname))
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  return (
+    <LangNavContext.Provider value={(path) => setBasename(basenameOf(path))}>
+      <Router key={basename || '/'} basename={basename || undefined}>
+        <AppTree />
+      </Router>
+    </LangNavContext.Provider>
   )
 }
 

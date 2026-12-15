@@ -1,9 +1,14 @@
 User-agent: *
-Disallow: /reservation/
-Disallow: /reservation-confirmation/
-Disallow: /payment-success
-Disallow: /payment-fail
-Disallow: /admin
 Allow: /
+# Booking flow and payment results (in every language: /de/reservation/... too)
+Disallow: /reservation/
+Disallow: /*/reservation/
+Disallow: /reservation-confirmation/
+Disallow: /*/reservation-confirmation/
+Disallow: /payment-success
+Disallow: /*/payment-success
+Disallow: /payment-fail
+Disallow: /*/payment-fail
+Disallow: /admin
 
 Sitemap: https://www.hwmove.com/sitemap.xml

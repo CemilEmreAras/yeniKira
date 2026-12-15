@@ -5,13 +5,15 @@ import useFocusTrap from '../hooks/useFocusTrap';
 
 const CookieConsent = () => {
   const { t } = useTranslation();
-  const [isVisible, setIsVisible] = useState(() => {
-    try {
-      return !localStorage.getItem('cookie-consent');
-    } catch {
-      return false;
-    }
-  });
+  // Decided after the first render so it matches the prerendered HTML (which never has the banner)
+  const [isVisible, setIsVisible] = useState(false);
+  useEffect(() => {
+    let needed = false;
+    try { needed = !localStorage.getItem('cookie-consent'); } catch { /* storage blocked: no banner */ }
+    if (!needed) return undefined;
+    const id = setTimeout(() => setIsVisible(true), 0);
+    return () => clearTimeout(id);
+  }, []);
   const [showManage, setShowManage] = useState(false);
   const manageRef = useFocusTrap(showManage, { onEscape: () => setShowManage(false) });
   const [preferences, setPreferences] = useState({

@@ -1,6 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import LanguageDetector from 'i18next-browser-languagedetector'
+import { splitLangPath } from '../seo/langs'
 
 // English (fallback) and Turkish ship with the main bundle. The other languages are
 // split into their own files and downloaded only when a visitor picks them.
@@ -22,8 +22,12 @@ const LOCALE_FILE = {
   pt: 'pt', 'pt-BR': 'pt-BR', pl: 'pl', ar: 'ar', ru: 'ru', zh: 'zh', 'zh-CN': 'zh', ko: 'ko', th: 'th'
 }
 
+export const LANGUAGE_STORAGE_KEY = 'hwrental_language'
+
+// The language comes from the URL prefix (/de/about); English lives at the root.
+const initialLng = typeof window !== 'undefined' ? splitLangPath(window.location.pathname).lang.code : 'en'
+
 i18n
-  .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources: {
@@ -37,12 +41,7 @@ i18n
     interpolation: {
       escapeValue: false
     },
-    detection: {
-      order: ['querystring', 'localStorage'],
-      lookupQuerystring: 'lang',
-      caches: ['localStorage'],
-      lookupLocalStorage: 'hwrental_language'
-    }
+    lng: initialLng
   })
 
 // HW Move: sayfaya özel ek metinler (src/i18n/extra/*.json -> { en: {...}, tr: {...} })
@@ -75,6 +74,13 @@ const ensureLocale = (lng) => {
 }
 
 i18n.on('languageChanged', ensureLocale)
+// Remember the visitor's language so a later visit to the root opens it again
+i18n.on('languageChanged', (lng) => {
+  try { if (typeof window !== 'undefined') window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lng) } catch { /* private mode */ }
+})
 ensureLocale(i18n.language)
+
+/** Load a language's texts (resolves when they are available). Used before rendering a page. */
+export const loadLanguage = (lng) => ensureLocale(lng) || Promise.resolve()
 
 export default i18n

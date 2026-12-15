@@ -67,7 +67,7 @@ const getAvailableCars = async (params = {}) => {
       total_rental: String(g.daily * days),
       currency,
       currency_symbol: 'EUR',
-      reservation_source: 'HW DRIVE WEB',
+      reservation_source: 'HW MOVE WEB',
       reservation_source_id: '0',
       km_limit: '0',
       drop: oneWay ? '50' : '0',

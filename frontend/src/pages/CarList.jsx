@@ -1022,7 +1022,7 @@ function CarList() {
                         <ToneStage category={toneKey} className="aspect-[16/9] rounded-[20px] lg:aspect-[4/3]">
                           <img
                             src={car.image || imageFallback}
-                            alt={`${car.brand || car.Brand} ${car.model || car.Car_Name} - ${t('carList.bookNow')} - HW Drive`}
+                            alt={`${car.brand || car.Brand} ${car.model || car.Car_Name} - ${t('carList.bookNow')} - HW Move`}
                             className="absolute inset-x-0 bottom-[13%] h-[70%] w-full object-contain object-bottom px-6 mix-blend-multiply transition-transform duration-500 ease-out dark:mix-blend-normal lg:px-5 lg:group-hover:translate-x-1"
                             loading={index < 2 ? "eager" : "lazy"}
                             {...{ fetchpriority: index < 2 ? "high" : "auto" }}

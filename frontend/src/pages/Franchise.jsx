@@ -477,7 +477,7 @@ function Franchise() {
                   className="mt-6 text-[clamp(2.2rem,5vw,4.25rem)] font-extrabold leading-[0.98] tracking-[-0.04em]"
                 />
               </div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">{t('franchise.hwrentalStandard', 'HW Drive Standard')}</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">{t('franchise.hwrentalStandard', 'HW Move Standard')}</span>
             </div>
             <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {businessModels.map((m, i) => (
@@ -586,7 +586,7 @@ function Franchise() {
                 <p className="mt-10 flex flex-wrap items-center gap-2 text-sm text-slate-400">
                   <Icon name="mail" className="h-4 w-4 text-brand-2" />
                   {t('franchise.directInquiries', 'Direct Partner Inquiries:')}
-                  <a href="mailto:info@hwrental.com" className="font-bold text-white underline decoration-brand-2/50 underline-offset-4 hover:decoration-brand-2">info@hwrental.com</a>
+                  <a href="mailto:info@hwmove.com" className="font-bold text-white underline decoration-brand-2/50 underline-offset-4 hover:decoration-brand-2">info@hwmove.com</a>
                 </p>
               </Reveal>
             </div>

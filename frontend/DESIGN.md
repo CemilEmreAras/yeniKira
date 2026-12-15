@@ -1,4 +1,4 @@
-# HW Drive — "Night Drive" tasarım dili
+# HW Move — "Night Drive" tasarım dili
 
 Bu proje, eski Xdrive sitesinden türetildi ama **görsel olarak birebir benzememeli**. Her sayfa yeni bir yerleşim ve yeni animasyonlarla tasarlanır.
 

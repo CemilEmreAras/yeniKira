@@ -127,7 +127,7 @@ export default function ReservationDrawer({ reservation: r, onClose }) {
           <div className="flex gap-2">
             <Action href={phoneLink(phone)} icon="phone" label="Ara" />
             <Action href={whatsappLink(phone)} icon="chat" label="WhatsApp" external />
-            <Action href={email ? `mailto:${email}?subject=${encodeURIComponent(`HW Drive rezervasyonunuz ${r.externalRezId || r.orderId}`)}` : null} icon="mail" label="E-posta" />
+            <Action href={email ? `mailto:${email}?subject=${encodeURIComponent(`HW Move rezervasyonunuz ${r.externalRezId || r.orderId}`)}` : null} icon="mail" label="E-posta" />
           </div>
 
           <Section title="Müşteri" icon="users">

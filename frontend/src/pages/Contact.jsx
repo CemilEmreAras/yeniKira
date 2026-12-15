@@ -150,7 +150,7 @@ function Contact() {
     },
     {
       q: t('contact.quickFaq2Q', 'Havalimanında aracı nasıl teslim alırım?'),
-      a: t('contact.quickFaq2A', 'Gelen yolcu çıkış kapısında HW Drive karşılama görevlimiz isim tabelasıyla sizi karşılar. Banko kuyruğunda beklemeden doğrudan araç başına geçip anahtarınızı 2 dakikada teslim alırsınız.')
+      a: t('contact.quickFaq2A', 'Gelen yolcu çıkış kapısında HW Move karşılama görevlimiz isim tabelasıyla sizi karşılar. Banko kuyruğunda beklemeden doğrudan araç başına geçip anahtarınızı 2 dakikada teslim alırsınız.')
     },
     {
       q: t('contact.quickFaq3Q', 'Depozito blokesi ne zaman çözülür?'),
@@ -184,7 +184,7 @@ function Contact() {
 
   const handleCopyEmail = () => {
     if (typeof window !== 'undefined' && window.navigator?.clipboard) {
-      window.navigator.clipboard.writeText('info@hwrental.com')
+      window.navigator.clipboard.writeText('info@hwmove.com')
       setCopiedEmail(true)
       setTimeout(() => setCopiedEmail(false), 2500)
     }
@@ -298,7 +298,7 @@ function Contact() {
                 className="inline-flex min-w-0 items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:border-brand-2/50"
               >
                 <IconMail className="h-4 w-4 text-brand-2" />
-                <span className="truncate">info@hwrental.com</span>
+                <span className="truncate">info@hwmove.com</span>
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
                   {copiedEmail ? t('contactX.copied') : t('contactX.copyEmail')}
                 </span>
@@ -359,7 +359,7 @@ function Contact() {
                   <h3 className="mt-2 text-2xl font-extrabold tracking-[-0.03em]">{t('contact.officialEmail', 'Official Email')}</h3>
                   <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t('contact.emailDesc')}</p>
                   <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 pl-4 dark:border-white/10 dark:bg-white/[0.04]">
-                    <a href="mailto:info@hwrental.com" className="min-w-0 truncate text-sm font-bold hover:text-brand">info@hwrental.com</a>
+                    <a href="mailto:info@hwmove.com" className="min-w-0 truncate text-sm font-bold hover:text-brand">info@hwmove.com</a>
                     <button
                       type="button"
                       onClick={handleCopyEmail}
@@ -431,7 +431,7 @@ function Contact() {
             {/* left: promise */}
             <div className="lg:col-span-5">
               <div className="lg:sticky lg:top-28">
-                <MonoTag index="02">{t('contact.assuranceBadge', 'HW Drive Assurance')}</MonoTag>
+                <MonoTag index="02">{t('contact.assuranceBadge', 'HW Move Assurance')}</MonoTag>
                 <WordReveal
                   as="h2"
                   text={t('contact.curbsidePromiseTitle')}

@@ -1,4 +1,4 @@
-// HW Drive logo: "Speed" mark (italic HW with motion lines) + italic uppercase wordmark.
+// HW Move logo: "Speed" mark (italic HW with motion lines) + italic uppercase wordmark.
 // The wordmark is live text so it renders in the site's own font (Plus Jakarta Sans).
 import { useId } from 'react'
 
@@ -32,7 +32,7 @@ export default function BrandLogo({ className = '', markClassName = 'h-9 w-9', t
         lang="en"
         className={`whitespace-nowrap font-extrabold italic leading-none tracking-[0.01em] ${tone === 'light' ? 'text-white' : 'text-ink'} ${textClassName}`}
       >
-        HW <span className={tone === 'light' ? 'text-brand-300' : 'text-brand'}>DRIVE</span>
+        HW <span className={tone === 'light' ? 'text-brand-300' : 'text-brand'}>MOVE</span>
       </span>
     </span>
   )

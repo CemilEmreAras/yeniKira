@@ -145,7 +145,7 @@ function Privacy() {
               <p>
                 {t('privacyPage.contactText1')}
               </p>
-              <p><a href="mailto:info@hwrental.com">info@hwrental.com</a></p>
+              <p><a href="mailto:info@hwmove.com">info@hwmove.com</a></p>
             </section>
       </LegalLayout>
     </>

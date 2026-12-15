@@ -14,7 +14,7 @@ function SEO({
   const { i18n } = useTranslation()
   const location = useLocation()
   
-  const siteUrl = 'https://www.hwrental.com'
+  const siteUrl = 'https://www.hwmove.com'
   const cleanPathname = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '')
   const searchParams = new URLSearchParams(location.search)
   const queryLang = searchParams.get('lang')
@@ -23,17 +23,17 @@ function SEO({
   const currentUrl = queryLang ? `${baseUrl}?lang=${encodeURIComponent(queryLang)}` : baseUrl
   
   // Default values
-  const defaultTitle = 'HW Drive - Car Rental Platform'
-  const defaultDescription = 'Rent a car with HW Drive. Find the perfect vehicle for your journey with competitive prices and reliable service.'
+  const defaultTitle = 'HW Move - Car Rental Platform'
+  const defaultDescription = 'Rent a car with HW Move. Find the perfect vehicle for your journey with competitive prices and reliable service.'
   const defaultImage = `${siteUrl}/images/home-hero-desktop-v2.webp`
   
   const hasBrandInTitle = title && /hw ?rental/i.test(title)
   const seoTitle = title
-    ? (hasBrandInTitle ? title : `${title} | HW Drive`)
+    ? (hasBrandInTitle ? title : `${title} | HW Move`)
     : defaultTitle
   const seoDescription = description || defaultDescription
   const seoImage = image || defaultImage
-  const seoKeywords = keywords || 'car rental, rent a car, vehicle rental, car hire, mobility, hw drive'
+  const seoKeywords = keywords || 'car rental, rent a car, vehicle rental, car hire, mobility, hw move'
 
   return (
     <Helmet>
@@ -74,7 +74,7 @@ function SEO({
         ko: 'ko_KR',
         th: 'th_TH'
       }[lang] || 'en_US'} />
-      <meta property="og:site_name" content="HW Drive" />
+      <meta property="og:site_name" content="HW Move" />
       
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -84,7 +84,7 @@ function SEO({
       <meta name="twitter:image" content={seoImage} />
       
       {/* Additional Meta Tags */}
-      <meta name="author" content="HW Drive" />
+      <meta name="author" content="HW Move" />
       
       {/* Alternate Languages */}
       {!noindex && (

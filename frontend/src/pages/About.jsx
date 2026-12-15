@@ -222,7 +222,7 @@ function About() {
   }))
 
   const heroTitle = t('aboutX.heroTitle')
-  const ctaTitle = t('about.seamlessExperience', 'Experience Seamless Car Rental with HW Drive')
+  const ctaTitle = t('about.seamlessExperience', 'Experience Seamless Car Rental with HW Move')
 
   return (
     <>
@@ -295,8 +295,8 @@ function About() {
             <div className="lg:col-span-8">
               <WordReveal
                 as="h2"
-                text={t('about.mobilityStandard', 'The HW Drive Standard')}
-                accent={lastWords(t('about.mobilityStandard', 'The HW Drive Standard'))}
+                text={t('about.mobilityStandard', 'The HW Move Standard')}
+                accent={lastWords(t('about.mobilityStandard', 'The HW Move Standard'))}
                 className="text-[clamp(2.4rem,6vw,5rem)] font-extrabold leading-[0.95] tracking-[-0.04em]"
               />
               <Reveal delay={0.15}>

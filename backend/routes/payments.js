@@ -62,10 +62,10 @@ const requestedExtras = (extras) => {
 const htmlRedirect = (url, text) => {
     const safeUrl = JSON.stringify(url).replace(/</g, '\\u003c');
     const attrUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>HW Drive</title><meta http-equiv="refresh" content="0;url=${attrUrl}"></head><body><script>window.location.replace(${safeUrl});</script><p>${text} <a href="${attrUrl}">Continue</a></p></body></html>`;
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>HW Move</title><meta http-equiv="refresh" content="0;url=${attrUrl}"></head><body><script>window.location.replace(${safeUrl});</script><p>${text} <a href="${attrUrl}">Continue</a></p></body></html>`;
 };
 
-const frontendBase = () => process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://hwrental.com' : 'http://localhost:3000');
+const frontendBase = () => process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://hwmove.com' : 'http://localhost:3000');
 
 const failRedirect = (res, orderId, reasonCode) => {
     const url = `${frontendBase()}/payment-fail?oid=${encodeURIComponent(orderId || '')}&code=${encodeURIComponent(reasonCode || 'DECLINED')}`;

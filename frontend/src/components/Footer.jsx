@@ -44,7 +44,7 @@ function Footer() {
           <div>
             <Link to="/" onClick={toTop} className="inline-block">
               <BrandLogo markClassName="h-11 w-11" textClassName="text-[26px]" />
-              <span className="sr-only">HW Drive</span>
+              <span className="sr-only">HW Move</span>
             </Link>
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-400">{t('footer.description')}</p>
             <div className="mt-6 flex gap-2">
@@ -72,9 +72,9 @@ function Footer() {
 
           <div>
             <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.22em] text-slate-500">{t('footer.contact')}</p>
-            <a href="mailto:info@hwrental.com" className="group block rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-brand/50">
+            <a href="mailto:info@hwmove.com" className="group block rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-brand/50">
               <span className="block font-mono text-[10px] uppercase tracking-widest text-slate-500">E-mail</span>
-              <span className="mt-1 flex items-center justify-between font-semibold">info@hwrental.com
+              <span className="mt-1 flex items-center justify-between font-semibold">info@hwmove.com
                 <svg className="h-4 w-4 transition group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </span>
             </a>
@@ -105,7 +105,7 @@ function Footer() {
         aria-hidden
         className="pointer-events-none select-none px-2 text-center font-extrabold leading-[0.75] tracking-[-0.06em]"
       >
-        <span className="block translate-y-[14%] whitespace-nowrap bg-gradient-to-b from-white/[0.16] to-white/0 bg-clip-text text-[16vw] text-transparent">HW Drive</span>
+        <span className="block translate-y-[14%] whitespace-nowrap bg-gradient-to-b from-white/[0.16] to-white/0 bg-clip-text text-[16vw] text-transparent">HW Move</span>
       </motion.div>
     </footer>
   )

@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-// Backend adresi .env dosyasındaki VITE_API_URL ile belirlenir (ör. https://api.hwrental.com/api).
+// Backend adresi .env dosyasındaki VITE_API_URL ile belirlenir (ör. https://api.hwmove.com/api).
 // Tanımlı değilse '/api' kullanılır (yerelde Vite proxy ile localhost:5001'e gider).
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 

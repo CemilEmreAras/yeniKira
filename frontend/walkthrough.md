@@ -1,6 +1,6 @@
 # Performans Optimizasyonu İlerleme Raporu
 
-Bu belge, HW Drive uygulamasının performansını artırmak (hedef: %90+ PageSpeed Skoru) için yapılan geliştirmeleri özetler.
+Bu belge, HW Move uygulamasının performansını artırmak (hedef: %90+ PageSpeed Skoru) için yapılan geliştirmeleri özetler.
 
 ## 1. Route Tabanlı Kod Bölme (Code Splitting)
 

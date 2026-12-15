@@ -6,4 +6,4 @@ Disallow: /payment-fail
 Disallow: /admin
 Allow: /
 
-Sitemap: https://www.hwrental.com/sitemap.xml
+Sitemap: https://www.hwmove.com/sitemap.xml

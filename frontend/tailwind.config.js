@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// HW Drive tasarım sistemi: marka renkleri index.css'teki CSS değişkenlerinden gelir.
+// HW Move tasarım sistemi: marka renkleri index.css'teki CSS değişkenlerinden gelir.
 // Rengi değiştirmek için sadece --brand / --brand-2 değerlerini değiştirmeniz yeterli.
 const withVar = (v) => `rgb(var(${v}) / <alpha-value>)`
 export default {

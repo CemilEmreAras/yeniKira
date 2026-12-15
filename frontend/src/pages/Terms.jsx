@@ -252,7 +252,7 @@ function Terms() {
             <section>
               <h2>{t('termsPage.contactTitle')}</h2>
               <p>{t('termsPage.contactText1')}</p>
-              <p><a href="mailto:info@hwrental.com">info@hwrental.com</a></p>
+              <p><a href="mailto:info@hwmove.com">info@hwmove.com</a></p>
             </section>
       </LegalLayout>
     </>

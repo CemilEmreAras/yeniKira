@@ -22,7 +22,7 @@ const renderHeader = () =>
 describe('Header', () => {
   it('renders the logo link to the home page', () => {
     renderHeader()
-    const logo = screen.getByRole('link', { name: 'HW Drive' })
+    const logo = screen.getByRole('link', { name: 'HW Move' })
     expect(logo).toHaveAttribute('href', '/')
   })
 

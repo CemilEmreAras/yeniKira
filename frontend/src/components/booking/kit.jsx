@@ -1,5 +1,5 @@
 /* =====================================================================
- * HW Drive — Booking UI kit
+ * HW Move — Booking UI kit
  * Shared, restrained building blocks for the search → checkout → confirmation flow.
  * Design rules: BOOKING.md (frontend root). Keep it calm, precise, information-first.
  * ===================================================================== */

@@ -73,12 +73,12 @@ export default function Finance() {
 
   const exportCsv = () => {
     if (!data) return
-    const out = [[`HW Drive finans raporu (${currency})`], []]
+    const out = [[`HW Move finans raporu (${currency})`], []]
     out.push(['Dönem', 'Rezervasyon', 'Başarılı', 'Hatalı', 'Gelir', 'Kâr', 'Marj %'])
     data.timeSeries.forEach((r) => out.push([r.label, r.count, r.successCount, r.errorCount, r.totalRevenue.toFixed(2), r.payPartProfit.toFixed(2), r.profitMargin]))
     out.push([], ['Lokasyon', 'Bölge', 'Rezervasyon', 'Gelir', 'Kâr', 'Kâr payı %'])
     data.byLocation.forEach((r) => out.push([r.locationLabel, r.regionLabel, r.count, r.totalRevenue.toFixed(2), r.payPartProfit.toFixed(2), r.profitShare]))
-    downloadCsv(`hwrental-finans-${period}-${toYmd(new Date())}.csv`, out)
+    downloadCsv(`hwmove-finans-${period}-${toYmd(new Date())}.csv`, out)
   }
 
   const setQuickRange = (k) => { setQuick(k); setDates(rangeFor(k)) }

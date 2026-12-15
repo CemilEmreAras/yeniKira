@@ -25,8 +25,8 @@ const allowedOrigins = new Set(
   [
     process.env.FRONTEND_URL,
     ...(process.env.CORS_ORIGINS || '').split(','),
-    'https://hwrental.com',
-    'https://www.hwrental.com',
+    'https://hwmove.com',
+    'https://www.hwmove.com',
     'https://yenikira-fe.vercel.app',
     ...(isProd ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5173'])
   ]
@@ -71,7 +71,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/', (req, res) => {
-  res.json({ message: 'HW Drive API', timestamp: new Date().toISOString() });
+  res.json({ message: 'HW Move API', timestamp: new Date().toISOString() });
 });
 
 app.use('/api/cars', require('../routes/cars'));

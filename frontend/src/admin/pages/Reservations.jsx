@@ -147,7 +147,7 @@ export default function Reservations() {
       (Number(r.displayTotalRevenue) || 0).toFixed(2), (Number(r.paidAmount) || 0).toFixed(2), (Number(r.remainingAmount) || 0).toFixed(2),
       (Number(r.payPartProfit) || 0).toFixed(2), r.appliedCoupon?.code || '', r.adminNote || ''
     ]))
-    downloadCsv(`hwrental-rezervasyonlar-${toYmd(new Date())}.csv`, rows)
+    downloadCsv(`hwmove-rezervasyonlar-${toYmd(new Date())}.csv`, rows)
   }
 
   const clearFilters = () => { setQuery(''); setRange('all'); setPayment('all'); setLocation('all') }

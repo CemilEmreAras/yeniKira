@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* HW Drive tasarım değişkenleri - marka rengini buradan değiştirin */
+/* HW Move tasarım değişkenleri - marka rengini buradan değiştirin */
 :root {
   --brand: 47 91 255;     /* #2F5BFF  HW elektrik mavisi */
   --brand-2: 0 194 255;   /* #00C2FF  camgöbeği vurgu   */
@@ -67,7 +67,7 @@
 }
 
 /* ========================================================
-   LUXURY HW DRIVE REACT-DATEPICKER & TIME-PICKER THEME
+   LUXURY HW MOVE REACT-DATEPICKER & TIME-PICKER THEME
    ======================================================== */
 
 .react-datepicker-popper {
@@ -353,7 +353,7 @@ html {
 }
 
 /* ========================================================
-   HW DRIVE "NIGHT DRIVE" YARDIMCI SINIFLARI (bkz. DESIGN.md)
+   HW MOVE "NIGHT DRIVE" YARDIMCI SINIFLARI (bkz. DESIGN.md)
    ======================================================== */
 @layer utilities {
   .hw-gradient-text {

@@ -20,7 +20,7 @@ const isDev = false
 
 
 /* =====================================================================
- * HW Drive — Checkout presentation helpers (display only, no business logic)
+ * HW Move — Checkout presentation helpers (display only, no business logic)
  * Design spec: frontend/BOOKING.md → "Checkout"
  * ===================================================================== */
 
@@ -1890,8 +1890,8 @@ function Reservation() {
       <p className="font-semibold text-ink dark:text-white">{t(`${T}.help.title`)}</p>
       <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">{t(`${T}.help.body`)}</p>
       <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-        <a href="mailto:info@hwrental.com" className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:bg-white/5 dark:text-slate-200 dark:ring-white/10 dark:hover:text-white ${pressable}`}>
-          <Icon name="mail" className="h-4 w-4 text-slate-400" />info@hwrental.com
+        <a href="mailto:info@hwmove.com" className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:bg-white/5 dark:text-slate-200 dark:ring-white/10 dark:hover:text-white ${pressable}`}>
+          <Icon name="mail" className="h-4 w-4 text-slate-400" />info@hwmove.com
         </a>
         <Link to="/contact" className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:bg-white/5 dark:text-slate-200 dark:ring-white/10 dark:hover:text-white ${pressable}`}>
           <Icon name="phone" className="h-4 w-4 text-slate-400" />{t(`${T}.help.contact`)}

@@ -620,7 +620,7 @@ function Home() {
           <motion.div style={{ y: heroImgY, scale: heroImgScale }} className="absolute inset-0">
             <picture>
               <source media="(max-width: 768px)" srcSet="/images/home-hero-mobile-v2.webp" />
-              <img src="/images/home-hero-desktop-v2.webp" alt="HW Drive" className="h-full w-full object-cover" loading="eager" width="1920" height="1080" />
+              <img src="/images/home-hero-desktop-v2.webp" alt="HW Move" className="h-full w-full object-cover" loading="eager" width="1920" height="1080" />
             </picture>
           </motion.div>
           <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/70 to-ink/10" />

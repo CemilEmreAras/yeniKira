@@ -1,5 +1,5 @@
 /* =====================================================================
- * HW Drive UI kiti — "Night Drive" tasarım dili
+ * HW Move UI kiti — "Night Drive" tasarım dili
  * Tüm sayfalar bu parçaları kullanır. Tasarım kuralları: DESIGN.md
  * ===================================================================== */
 import { useEffect, useRef, useState } from 'react'

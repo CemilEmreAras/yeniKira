@@ -1,5 +1,5 @@
 /*
- * HW Drive — sample "supplier style" car photos for mock mode.
+ * HW Move — sample "supplier style" car photos for mock mode.
  * Side-profile studio renders on a transparent background (like real rental supplier photos),
  * one distinct body shape per class. Output: public/images/mock-cars/photo/<name>.webp
  * Run: node scripts/fleet-photos.cjs

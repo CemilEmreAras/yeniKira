@@ -1,4 +1,4 @@
-# 🚀 HW Drive - Performans ve Optimizasyon Raporu
+# 🚀 HW Move - Performans ve Optimizasyon Raporu
 
 Google PageSpeed Insights analizi ve proje kodlarının incelenmesi sonucunda, projenin performansını artırmak (özellikle Mobil skoru olan 57'yi 90+'a çıkarmak) için aşağıdaki düzeltmeler ve iyileştirmeler belirlenmiştir.
 
